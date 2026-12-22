@@ -9,6 +9,10 @@ Live: https://ielts-mock-lab.majlis-chat-sgo7.workers.dev
 Everything runs on Cloudflare's free tier (Worker + D1 + static assets). No credit card, no paid plan, no
 third-party service holding the papers.
 
+**Accounts are optional.** You can start a paper straight away as a guest, and the attempt is saved in that
+browser. Adding an account (email and password, on `/auth`) keeps the attempts you have already sat and takes
+them with you to another device. Nothing is behind a login except your own history.
+
 ## What is in it
 
 Two complete papers, `academic-1` and `academic-2`, picked from the landing page:
@@ -124,5 +128,7 @@ tests/      vitest unit tests and the API contract script
 - The listening recordings are synthesised speech, one voice per speaker, not a Cambridge recording.
 - The questions are original, written to the same shape and difficulty; nothing is copied from Cambridge or
   the British Council.
-- Writing and Speaking are self-marked against the public descriptors. No machine grades them honestly.
+- Writing and Speaking are self-marked against the public descriptors, not machine-graded. You get the clock,
+  the word counts and the four criteria to mark yourself against; no software here claims to produce a real
+  examiner's band for them.
 - The camera and the integrity log are what a browser can see. They are not a proctoring service.

@@ -127,7 +127,15 @@ function Landing() {
           </div>
           {error && <p className="error">{error}</p>}
           <p className="fineprint">
-            No sign-up needed to try it: a guest attempt is saved to this device. {user?.isGuest ? "You are in guest mode." : ""}
+            Start straight away as a guest: your attempts are saved in this browser.{" "}
+            {user?.isGuest !== false ? (
+              <>
+                Add an account whenever you like and the attempts you already sat come with it, so they follow you to
+                another device. <button className="linkish" onClick={() => navigate("/auth")}>Add an account</button>
+              </>
+            ) : (
+              <>Signed in as {user?.name ?? "you"}, so your attempts follow you to another device.</>
+            )}
           </p>
         </section>
 
@@ -178,7 +186,7 @@ function Landing() {
         </section>
 
         <section className="stats">
-          {[["4", "sections, timed like the real paper"], ["40", "questions in Listening and in Reading"], ["0.5", "the band step IELTS actually uses"], ["0", "accounts or cards needed to start"]].map(([n, label]) => (
+          {[["4", "sections, timed like the real paper"], ["40", "questions in Listening and in Reading"], ["0.5", "the band step IELTS actually uses"], ["0", "cards needed. An account is optional"]].map(([n, label]) => (
             <div key={label} className="stat">
               <b>{n}</b>
               <span>{label}</span>

@@ -332,3 +332,5 @@ body{overflow-x:hidden}
 .authform input{padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);font:inherit}
 .authform input:focus{outline:2px solid rgba(249,115,22,.45);outline-offset:1px}
 .muted.small{font-size:12.5px;line-height:1.5;color:var(--muted)}
+.linkish{color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:0;font:inherit}
+.linkish:hover{color:#fb923c}
