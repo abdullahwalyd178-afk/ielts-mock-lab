@@ -392,6 +392,14 @@ export default {
         return json({ error: "Server error", detail: String(err) }, 500);
       }
     }
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    // Never let a browser keep an old index.html: it points at hashed asset
+    // filenames that a new deploy removes, which leaves the page unstyled.
+    if ((res.headers.get("content-type") ?? "").includes("text/html")) {
+      const headers = new Headers(res.headers);
+      headers.set("cache-control", "no-store, must-revalidate");
+      return new Response(res.body, { status: res.status, headers });
+    }
+    return res;
   },
 };
