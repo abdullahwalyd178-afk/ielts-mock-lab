@@ -118,7 +118,10 @@ async function readJson<T>(req: Request): Promise<T> {
 }
 
 const sectionMinutes = (skill: Skill) =>
-  skill === "listening" ? exam.listening.minutes : skill === "reading" ? exam.reading.minutes : 60;
+  skill === "listening" ? exam.listening.minutes
+  : skill === "reading" ? exam.reading.minutes
+  : skill === "writing" ? exam.writing.minutes
+  : 14;
 
 async function reviewOf(env: Env, sectionId: string) {
   const rows = await env.DB.prepare("SELECT question_id, response, correct FROM answers WHERE section_attempt_id = ?")
@@ -280,6 +283,18 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           : skill === "speaking" ? { set: exam.speaking }
           : null;
         return json({ ...base, payload });
+      }
+
+      if (method === "POST" && path[4] === "submit" && skill === "speaking") {
+        const body = await readJson<{ selfBand?: number }>(req);
+        const row = await env.DB.prepare("SELECT * FROM section_attempts WHERE attempt_id = ? AND skill = ?")
+          .bind(attemptId, skill).first<{ id: string; submitted_at: string | null }>();
+        if (!row) return json({ error: "Start the section before submitting." }, 400);
+        if (row.submitted_at) return json({ error: "This section was already submitted." }, 409);
+        const band = typeof body.selfBand === "number" ? Math.round(body.selfBand * 2) / 2 : 0;
+        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = 0, total = 0, band = ? WHERE id = ?")
+          .bind(new Date().toISOString(), band, row.id).run();
+        return json({ review: { raw: 0, total: 0, band, autoSubmitted: false, questions: [] } });
       }
 
       if (method === "POST" && path[4] === "submit" && skill === "writing") {

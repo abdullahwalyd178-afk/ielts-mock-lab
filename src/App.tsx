@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { api, type SectionSummary } from "./api";
 import ExamRunner from "./pages/ExamRunner";
 import WritingRunner from "./pages/WritingRunner";
+import SpeakingRunner from "./pages/SpeakingRunner";
 import History from "./pages/History";
 
 export function navigate(to: string) {
@@ -167,6 +168,7 @@ export default function App() {
   }, [path]);
 
   if (route.page === "exam" && (route as any).skill === "writing") return <WritingRunner attemptId={route.id} />;
+  if (route.page === "exam" && (route as any).skill === "speaking") return <SpeakingRunner attemptId={route.id} />;
   if (route.page === "exam") return <ExamRunner attemptId={route.id} skill={(route as any).skill} />;
   if (route.page === "history") return <History />;
   return <Landing />;
