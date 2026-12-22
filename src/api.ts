@@ -26,4 +26,5 @@ export const api = {
   finish: (id: string, body: { writingBand?: number; speakingBand?: number }) =>
     req<any>(`/api/attempts/${id}/finish`, { method: "POST", body: JSON.stringify(body) }),
   history: () => req<{ attempts: any[] }>("/api/attempts"),
+  bankCheck: (answers: Record<string, string>) => req<any>("/api/bank/check", { method: "POST", body: JSON.stringify({ answers }) }),
 };

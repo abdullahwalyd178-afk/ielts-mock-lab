@@ -1,6 +1,7 @@
 import { exams, getExam, questionCount } from "../shared/exams";
 import { bandFor, overallBand } from "../shared/bands";
 import { writingCriteria } from "../shared/writing";
+import { bankItems } from "../shared/bank";
 import type { ListeningPart, Question, Skill } from "../shared/types";
 
 export interface Env {
@@ -199,6 +200,28 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
 
   const user = await currentUser(req, env);
   if (!user) return json({ error: "Sign in to continue." }, 401);
+
+  if (path[0] === "bank") {
+    if (method === "GET" && path.length === 1) {
+      return json({
+        items: bankItems.map(({ answer, accept, explanation, ...rest }) => rest),
+        totalPoints: bankItems.reduce((n, i) => n + i.points, 0),
+      });
+    }
+    if (method === "POST" && path[1] === "check") {
+      const body = await readJson<{ answers?: Record<string, string> }>(req);
+      const given = body.answers ?? {};
+      let earned = 0;
+      const results = bankItems.map((item) => {
+        const response = given[item.id] ?? "";
+        const ok =
+          norm(response) === norm(item.answer) || (item.accept ?? []).some((a) => norm(a) === norm(response));
+        if (ok) earned += item.points;
+        return { id: item.id, correct: ok, response, answer: item.answer, explanation: item.explanation, points: item.points };
+      });
+      return json({ earned, totalPoints: bankItems.reduce((n, i) => n + i.points, 0), results });
+    }
+  }
 
   if (path[0] === "me" && method === "GET")
     return json({ user: { id: user.id, name: user.name, email: user.email, isGuest: !!user.is_guest } });

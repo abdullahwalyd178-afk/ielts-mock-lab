@@ -275,3 +275,23 @@ body{overflow-x:hidden}
 .proctor.live em{color:#8a93a6}
 .procvideo{width:96px;height:72px;border-radius:8px;background:#000;object-fit:cover;transform:scaleX(-1)}
 .proctor.off .procvideo{opacity:.35}
+.topics{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 20px;position:relative;z-index:2}
+.topics .pick{flex-direction:row;text-transform:capitalize;padding:8px 14px}
+.banklist{display:flex;flex-direction:column;gap:12px;position:relative;z-index:2}
+.bankitem{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:rgba(255,255,255,.035)}
+.bankitem.right{border-color:#15803d55}
+.bankitem.wrong{border-color:#dc262655}
+.bankhead{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.badtopic{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--cyan)}
+.badpts{font-size:10.5px;padding:3px 7px;border-radius:999px;background:rgba(249,115,22,.16);color:#fdba74}
+.bankitem .qprompt{color:var(--text);font-size:14.5px}
+.bankitem .gapinput{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);max-width:280px}
+.bankitem .why{color:var(--muted);font-size:13px;margin:10px 0 0}
+.submitbar{position:sticky;bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:20px;padding:12px 16px;border-radius:14px;background:#0b1120;border:1px solid var(--line);color:var(--muted);font-size:13px;z-index:3}
+.bankitem .option{color:#12161f;background:#fff}
+.bankitem .option .letter{color:#3a4357}
+.bankitem .option.on{background:#fff7ed;color:#12161f}
+.bankitem .option.on .letter{color:#fff}
+.practice .scorecard{color:#12161f}
+.practice .scorecard .eyebrow{color:#c2410c}
+.practice .scorecard h1 span{color:#6b7488}

@@ -4,6 +4,7 @@ import { api, type SectionSummary } from "./api";
 import ExamRunner from "./pages/ExamRunner";
 import WritingRunner from "./pages/WritingRunner";
 import SpeakingRunner from "./pages/SpeakingRunner";
+import Practice from "./pages/Practice";
 import History from "./pages/History";
 import BandCalculator from "./components/BandCalculator";
 
@@ -120,6 +121,7 @@ function Landing() {
               {busy ? "Setting up…" : "Start the Listening mock"}
             </button>
             <button className="ghost" onClick={() => navigate("/history")}>See my band history</button>
+            <button className="ghost" onClick={() => navigate("/practice")}>Practice bank</button>
           </div>
           {error && <p className="error">{error}</p>}
           <p className="fineprint">
@@ -217,6 +219,7 @@ export default function App() {
     const m = path.match(/^\/exam\/([\w-]+)(?:\/(\w+))?/);
     if (m) return { page: "exam" as const, id: m[1], skill: m[2] ?? "listening" };
     if (path === "/history") return { page: "history" as const, id: "", skill: "listening" };
+    if (path === "/practice") return { page: "practice" as const, id: "", skill: "listening" };
     return { page: "landing" as const, id: "", skill: "listening" };
   }, [path]);
 
@@ -224,5 +227,6 @@ export default function App() {
   if (route.page === "exam" && (route as any).skill === "speaking") return <SpeakingRunner attemptId={route.id} />;
   if (route.page === "exam") return <ExamRunner attemptId={route.id} skill={(route as any).skill} />;
   if (route.page === "history") return <History />;
+  if (route.page === "practice") return <Practice />;
   return <Landing />;
 }
