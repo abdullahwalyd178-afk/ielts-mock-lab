@@ -91,7 +91,18 @@ export default function Practice() {
                     ))}
                   </div>
                 ) : (
-                  <input className="gapinput" value={answers[item.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [item.id]: e.target.value })} disabled={!!result} spellCheck={false} />
+                  <div className="gapwrap">
+                    <span className="gaplabel">Type the missing word</span>
+                    <input
+                      className="gapinput"
+                      value={answers[item.id] ?? ""}
+                      onChange={(e) => setAnswers({ ...answers, [item.id]: e.target.value })}
+                      disabled={!!result}
+                      spellCheck={false}
+                      placeholder="Your answer"
+                      aria-label="Type the missing word"
+                    />
+                  </div>
                 )}
                 {res && <p className="why">{res.correct ? "Correct. " : `Answer: ${res.answerText ?? res.answer}. `}{res.explanation}</p>}
               </div>
