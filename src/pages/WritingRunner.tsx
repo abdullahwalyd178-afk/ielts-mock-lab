@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
+import { useIntegrity } from "../lib/integrity";
 
 type Task = {
   task: 1 | 2; minutes: number; minWords: number; prompt: string; guidance: string[];
@@ -73,6 +74,7 @@ export default function WritingRunner({ attemptId }: { attemptId: string }) {
   const [marking, setMarking] = useState(false);
   const [marks, setMarks] = useState<Record<string, Record<string, number>>>({ W1: {}, W2: {} });
   const [error, setError] = useState<string | null>(null);
+  const { violations } = useIntegrity(!review);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -106,7 +108,7 @@ export default function WritingRunner({ attemptId }: { attemptId: string }) {
   async function submit() {
     setSaving(true);
     try {
-      const r = await api.submit(attemptId, "writing", { texts, selfBands: marks } as any);
+      const r = await api.submit(attemptId, "writing", { texts, selfBands: marks } as any, false, violations);
       setReview(r.review);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
@@ -146,7 +148,8 @@ export default function WritingRunner({ attemptId }: { attemptId: string }) {
   return (
     <div className="exam">
       <header className="exambar">
-        <div className="examtitle"><span className="tag">Writing</span><span className="sub">2 tasks · 60 minutes</span></div>
+        <div className="examtitle"><span className="tag">Writing</span><span className="sub">2 tasks · 60 minutes</span>
+          {violations.length > 0 && <span className="integrity" title={violations.map((v) => v.type).join(", ")}>{violations.length} integrity event{violations.length === 1 ? "" : "s"}</span>}</div>
         <div className="tabs">
           {tasks.map((t) => (
             <button key={t.task} className={`tab ${tab === t.task ? "on" : ""}`} onClick={() => setTab(t.task)}>

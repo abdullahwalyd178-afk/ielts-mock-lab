@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
+import { useIntegrity } from "../lib/integrity";
 import MicRecorder, { type Take } from "../components/MicRecorder";
 
 function fmt(sec: number) {
@@ -19,6 +20,7 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
   const [takes, setTakes] = useState<Take[]>([]);
   const [manual, setManual] = useState(false);
   const [micStatus, setMicStatus] = useState<"idle" | "ready" | "denied" | "unsupported">("idle");
+  const { violations } = useIntegrity(true);
 
   useEffect(() => {
     api.section(attemptId, "speaking").then((r) => {
@@ -63,7 +65,7 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
 
   async function finish() {
     try {
-      await api.submit(attemptId, "speaking", { selfBand } as any);
+      await api.submit(attemptId, "speaking", { selfBand } as any, false, violations);
       await api.finish(attemptId, { speakingBand: selfBand ?? undefined }).catch(() => {});
       navigate("/history");
     } catch (e) {
@@ -77,7 +79,8 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
   return (
     <div className="exam">
       <header className="exambar">
-        <div className="examtitle"><span className="tag">Speaking</span><span className="sub">3 parts · 11–14 minutes</span></div>
+        <div className="examtitle"><span className="tag">Speaking</span><span className="sub">3 parts · 11–14 minutes</span>
+          {violations.length > 0 && <span className="integrity" title={violations.map((v) => v.type).join(", ")}>{violations.length} integrity event{violations.length === 1 ? "" : "s"}</span>}</div>
         <div className="tabs">
           <button className={`tab ${phase === "p1" ? "on" : ""}`} onClick={() => setPhase("p1")}>Part 1</button>
           <button className={`tab ${phase === "prep" || phase === "talk" ? "on" : ""}`} onClick={() => setPhase("prep")}>Part 2</button>
