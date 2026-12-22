@@ -73,6 +73,23 @@ export default function WritingRunner({ attemptId }: { attemptId: string }) {
   const [review, setReview] = useState<any>(null);
   const [marking, setMarking] = useState(false);
   const [marks, setMarks] = useState<Record<string, Record<string, number>>>({ W1: {}, W2: {} });
+
+  // Autosave the two essays locally: 60 minutes of writing must survive a reload.
+  const draftKey = `ielts_draft_${attemptId}_writing`;
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as { texts?: Record<string, string>; marks?: Record<string, Record<string, number>> };
+        if (saved.texts) setTexts((prev) => ({ ...prev, ...saved.texts }));
+        if (saved.marks) setMarks((prev) => ({ ...prev, ...saved.marks }));
+      }
+    } catch { /* ignore a corrupt draft */ }
+  }, [draftKey]);
+  useEffect(() => {
+    if (!data || review) return;
+    try { localStorage.setItem(draftKey, JSON.stringify({ texts, marks })); } catch { /* storage may be full */ }
+  }, [texts, marks, data, review, draftKey]);
   const [error, setError] = useState<string | null>(null);
   const { violations } = useIntegrity(!review);
   const [saving, setSaving] = useState(false);
@@ -110,6 +127,7 @@ export default function WritingRunner({ attemptId }: { attemptId: string }) {
     try {
       const r = await api.submitWriting(attemptId, texts, marks, violations);
       setReview(r.review);
+      try { localStorage.removeItem(draftKey); } catch { /* nothing to clean */ }
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setError((e as Error).message);

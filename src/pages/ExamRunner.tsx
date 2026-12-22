@@ -96,6 +96,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   const [confirming, setConfirming] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const partIndex = useRef(0);
+  const [partNo, setPartNo] = useState(1);
   const submittedRef = useRef(false);
   const [violations, setViolations] = useState<{ type: string; at: string }[]>([]);
   const [showLeaveWarning, setShowLeaveWarning] = useState(false);
@@ -123,6 +124,19 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   }, [data, review]);
 
   const setAnswer = (id: string, value: string | string[]) => setAnswers((a) => ({ ...a, [id]: value }));
+
+  // Autosave: a reload, a crash or a flat battery must not cost the paper.
+  const draftKey = `ielts_draft_${attemptId}_${skill}`;
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (raw) setAnswers((prev) => ({ ...JSON.parse(raw), ...prev }));
+    } catch { /* ignore a corrupt draft */ }
+  }, [draftKey]);
+  useEffect(() => {
+    if (!data || review) return;
+    try { localStorage.setItem(draftKey, JSON.stringify(answers)); } catch { /* storage may be full */ }
+  }, [answers, data, review, draftKey]);
 
   const logViolation = (type: string) =>
     setViolations((v) => (v.length > 49 ? v : [...v, { type, at: new Date().toISOString() }]));
@@ -204,6 +218,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   async function play() {
     if (playing || playedAll || !units.length) return;
     partIndex.current = 0;
+    setPartNo(1);
     setPlaying(true);
     const el = audioRef.current!;
     el.src = units[0].audio!;
@@ -215,6 +230,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
     const next = partIndex.current + 1;
     if (next < units.length) {
       partIndex.current = next;
+      setPartNo(next + 1);
       const el = audioRef.current!;
       el.src = units[next].audio!;
       el.play().catch(() => {});
@@ -230,6 +246,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
     try {
       const r = await api.submitObjective(attemptId, skill === "listening" ? "listening" : "reading", answers, auto, violations);
       setReview(r.review);
+      try { localStorage.removeItem(draftKey); } catch { /* nothing to clean */ }
       if (audioRef.current) audioRef.current.pause();
       setPlaying(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -269,7 +286,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
             <button className="playbtn" onClick={play} disabled={playing || playedAll}>
               {playedAll ? "Recording finished" : playing ? "Recording playing…" : "▶ Play the recording"}
             </button>
-            <span className="audiohint">{playedAll ? "You cannot play it again." : playing ? `Part ${partIndex.current + 1} of ${units.length}` : "One continuous play. No pause, no replay."}</span>
+            <span className="audiohint">{playedAll ? "You cannot play it again." : playing ? `Part ${partNo} of ${units.length}` : "One continuous play. No pause, no replay."}</span>
           </div>
         )}
         <div className={`clock ${danger ? "danger" : ""}`}>

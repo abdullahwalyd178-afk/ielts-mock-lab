@@ -36,9 +36,10 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
   }, [data]);
 
   useEffect(() => {
+    if (!data) return;
     if (phase === "prep") setPhaseLeft(p2?.prepSeconds ?? 60);
     if (phase === "talk") setPhaseLeft(p2?.speakSeconds ?? 120);
-  }, [phase]);
+  }, [phase, data]);
 
   useEffect(() => {
     if (phase !== "prep" && phase !== "talk") return;

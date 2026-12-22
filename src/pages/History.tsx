@@ -76,7 +76,8 @@ export default function History() {
         <Trend points={points} />
         <div className="attemptlist">
           {rows.map((r) => {
-            const b = r.bands ? JSON.parse(r.bands) : {};
+            let b: Record<string, number> = {};
+            try { b = r.bands ? JSON.parse(r.bands) : {}; } catch { b = {}; }
             return (
               <div key={r.id} className="attemptrow">
                 <div>
