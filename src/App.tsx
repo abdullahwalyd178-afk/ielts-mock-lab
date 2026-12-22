@@ -31,6 +31,8 @@ const SKILLS = [
 
 function Landing() {
   const [sections, setSections] = useState<SectionSummary[]>([]);
+  const [examList, setExamList] = useState<{ slug: string; title: string; level: string; sections: SectionSummary[] }[]>([]);
+  const [examSlug, setExamSlug] = useState("academic-1");
   const [spot, setSpot] = useState({ x: 50, y: 20 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,13 @@ function Landing() {
 
   useEffect(() => {
     api.me().then((r) => setUser(r.user)).catch(() => setUser(null));
-    api.exams().then((r) => setSections(r.exams[0]?.sections ?? [])).catch(() => {});
+    api.exams()
+      .then((r) => {
+        setExamList(r.exams);
+        setSections(r.exams[0]?.sections ?? []);
+        setExamSlug(r.exams[0]?.slug ?? "academic-1");
+      })
+      .catch(() => {});
   }, []);
 
   async function start(skill: string = "listening") {
@@ -46,7 +54,7 @@ function Landing() {
     setError(null);
     try {
       try { await api.me(); } catch { await api.guest(); }
-      const { attemptId } = await api.startAttempt("academic-1");
+      const { attemptId } = await api.startAttempt(examSlug);
       navigate(skill === "listening" ? `/exam/${attemptId}` : `/exam/${attemptId}/${skill}`);
     } catch (e) {
       setError((e as Error).message);
@@ -92,6 +100,21 @@ function Landing() {
             no pause, auto-submit at zero, and scoring done on the server against a key you never see.
           </motion.p>
           <p className="ar">امتحان آيلتس أكاديمي كامل، بتوقيت صارم، وتصحيح من السيرفر</p>
+          {examList.length > 1 && (
+            <div className="exampick">
+              <span>Paper</span>
+              {examList.map((e) => (
+                <button
+                  key={e.slug}
+                  className={`pick ${examSlug === e.slug ? "on" : ""}`}
+                  onClick={() => { setExamSlug(e.slug); setSections(e.sections); }}
+                >
+                  {e.title.replace("IELTS ", "")}
+                  <em>{e.sections.filter((x) => x.ready).length}/4 sections</em>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="cta-row">
             <button className="primary" onClick={() => start("listening")} disabled={busy}>
               {busy ? "Setting up…" : "Start the Listening mock"}

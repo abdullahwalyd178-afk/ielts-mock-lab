@@ -1,7 +1,6 @@
 import { writeFileSync } from "node:fs";
-import { exam } from "../shared/exam";
+import { exams } from "../shared/exams";
 
-const all = exam.listening.parts;
-const out = all.map((p) => ({ part: p.part, lines: p.script }));
+const out = exams.flatMap((e) => e.listening.parts.map((p) => ({ exam: e.slug, part: p.part, lines: p.script })));
 writeFileSync("/tmp/scripts.json", JSON.stringify(out, null, 1));
-console.log("parts:", out.length, "lines:", out.reduce((a, p) => a + p.lines.length, 0));
+console.log("jobs:", out.length, "lines:", out.reduce((a, p) => a + p.lines.length, 0));

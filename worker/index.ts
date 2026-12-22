@@ -1,4 +1,4 @@
-import { exam, questionCount } from "../shared/exam";
+import { exams, getExam, questionCount } from "../shared/exams";
 import { bandFor, overallBand } from "../shared/bands";
 import { writingCriteria } from "../shared/writing";
 import type { ListeningPart, Question, Skill } from "../shared/types";
@@ -75,8 +75,16 @@ async function currentUser(req: Request, env: Env): Promise<User | null> {
 const norm = (s: string) =>
   s.toLowerCase().replace(/[£$]/g, "").replace(/[^a-z0-9\s.]/g, " ").replace(/\s+/g, " ").trim();
 
+const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
 function isCorrect(q: Question, response: string | string[] | null | undefined): boolean {
   if (response == null) return false;
+  // Headings and other option lists are answered with a letter; the key may be
+  // written as the heading's numeral (e.g. "ii"), so accept the matching option.
+  if (typeof response === "string" && /^[A-H]$/.test(response) && q.options?.length) {
+    const opt = q.options[LETTERS.indexOf(response)];
+    if (opt && norm(opt).startsWith(norm(String(q.answer)))) return true;
+  }
   const given = Array.isArray(response) ? response.map(norm).sort().join("|") : norm(response);
   const want = Array.isArray(q.answer) ? q.answer.map(norm).sort().join("|") : norm(q.answer);
   if (given === want) return true;
@@ -84,9 +92,9 @@ function isCorrect(q: Question, response: string | string[] | null | undefined):
   return false;
 }
 
-function questionsOf(skill: Skill): Question[] {
-  if (skill === "listening") return exam.listening.parts.flatMap((p) => p.questions);
-  if (skill === "reading") return exam.reading.passages.flatMap((p) => p.questions);
+function questionsOf(ex: ReturnType<typeof getExam>, skill: Skill): Question[] {
+  if (skill === "listening") return ex.listening.parts.flatMap((p) => p.questions);
+  if (skill === "reading") return ex.reading.passages.flatMap((p) => p.questions);
   return [];
 }
 
@@ -117,10 +125,10 @@ async function readJson<T>(req: Request): Promise<T> {
   try { return (await req.json()) as T; } catch { return {} as T; }
 }
 
-const sectionMinutes = (skill: Skill) =>
-  skill === "listening" ? exam.listening.minutes
-  : skill === "reading" ? exam.reading.minutes
-  : skill === "writing" ? exam.writing.minutes
+const sectionMinutes = (ex: ReturnType<typeof getExam>, skill: Skill) =>
+  skill === "listening" ? ex.listening.minutes
+  : skill === "reading" ? ex.reading.minutes
+  : skill === "writing" ? ex.writing.minutes
   : 14;
 
 async function reviewOf(env: Env, sectionId: string) {
@@ -184,15 +192,15 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
 
   if (path[0] === "exams" && method === "GET") {
     return json({
-      exams: [{
-        slug: exam.slug, title: exam.title, level: exam.level,
+      exams: exams.map((e) => ({
+        slug: e.slug, title: e.title, level: e.level,
         sections: [
-          { skill: "listening", minutes: exam.listening.minutes, questions: questionCount("listening"), ready: exam.listening.parts.length > 0 },
-          { skill: "reading", minutes: exam.reading.minutes, questions: questionCount("reading"), ready: exam.reading.passages.length > 0 },
-          { skill: "writing", minutes: exam.writing.minutes, questions: exam.writing.tasks.length * 2, ready: exam.writing.tasks.length > 0 },
-          { skill: "speaking", minutes: 14, questions: 0, ready: exam.speaking.part1.questions.length > 0 },
+          { skill: "listening", minutes: e.listening.minutes, questions: questionCount(e, "listening"), ready: e.listening.parts.length > 0 },
+          { skill: "reading", minutes: e.reading.minutes, questions: questionCount(e, "reading"), ready: e.reading.passages.length > 0 },
+          { skill: "writing", minutes: e.writing.minutes, questions: e.writing.tasks.length * 2, ready: e.writing.tasks.length > 0 },
+          { skill: "speaking", minutes: 14, questions: 0, ready: e.speaking.part1.questions.length > 0 },
         ],
-      }],
+      })),
     });
   }
 
@@ -207,15 +215,17 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     }
 
     if (method === "POST" && path.length === 1) {
+      const body = await readJson<{ examSlug?: string }>(req);
       const id = uid("att");
       await env.DB.prepare("INSERT INTO attempts (id, user_id, exam_slug, status, started_at) VALUES (?, ?, ?, 'in_progress', ?)")
-        .bind(id, user.id, exam.slug, new Date().toISOString()).run();
+        .bind(id, user.id, getExam(body.examSlug).slug, new Date().toISOString()).run();
       return json({ attemptId: id });
     }
 
     const attemptId = path[1];
     const attempt = await env.DB.prepare("SELECT * FROM attempts WHERE id = ? AND user_id = ?")
-      .bind(attemptId, user.id).first<{ id: string; status: string; started_at: string; overall_band: number | null }>();
+      .bind(attemptId, user.id).first<{ id: string; status: string; started_at: string; overall_band: number | null; exam_slug: string }>();
+    const ex = getExam(attempt?.exam_slug);
     if (!attempt) return json({ error: "Attempt not found." }, 404);
 
     if (method === "GET" && path.length === 2) {
@@ -246,12 +256,12 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
 
         if (!row) {
           const now = new Date();
-          const deadline = new Date(now.getTime() + sectionMinutes(skill) * 60000);
+          const deadline = new Date(now.getTime() + sectionMinutes(ex, skill) * 60000);
           const id = uid("sec");
           await env.DB.prepare(
             "INSERT INTO section_attempts (id, attempt_id, skill, started_at, deadline_at, total) VALUES (?, ?, ?, ?, ?, ?)",
-          ).bind(id, attemptId, skill, now.toISOString(), deadline.toISOString(), questionsOf(skill).length).run();
-          row = { id, started_at: now.toISOString(), deadline_at: deadline.toISOString(), submitted_at: null, raw: null, total: questionsOf(skill).length, band: null, auto_submitted: 0 };
+          ).bind(id, attemptId, skill, now.toISOString(), deadline.toISOString(), questionsOf(ex, skill).length).run();
+          row = { id, started_at: now.toISOString(), deadline_at: deadline.toISOString(), submitted_at: null, raw: null, total: questionsOf(ex, skill).length, band: null, auto_submitted: 0 };
         }
 
         const base = {
@@ -259,13 +269,13 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           startedAt: row.started_at,
           deadlineAt: row.deadline_at,
           serverNow: new Date().toISOString(),
-          durationSeconds: sectionMinutes(skill) * 60,
+          durationSeconds: sectionMinutes(ex, skill) * 60,
           submitted: !!row.submitted_at,
         };
 
         if (row.submitted_at) {
           const byId = await reviewOf(env, row.id);
-          const qs = questionsOf(skill).map((q) => {
+          const qs = questionsOf(ex, skill).map((q) => {
             const a = byId.get(q.id);
             return {
               id: q.id, number: q.number, prompt: q.prompt,
@@ -277,10 +287,10 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         }
 
         const payload =
-          skill === "listening" ? { parts: sanitizeListening(exam.listening.parts) }
-          : skill === "reading" ? { passages: sanitizeReading(exam.reading.passages) }
-          : skill === "writing" ? { tasks: exam.writing.tasks, criteria: writingCriteria }
-          : skill === "speaking" ? { set: exam.speaking }
+          skill === "listening" ? { parts: sanitizeListening(ex.listening.parts) }
+          : skill === "reading" ? { passages: sanitizeReading(ex.reading.passages) }
+          : skill === "writing" ? { tasks: ex.writing.tasks, criteria: writingCriteria }
+          : skill === "speaking" ? { set: ex.speaking }
           : null;
         return json({ ...base, payload });
       }
@@ -308,7 +318,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         const count = (t?: string) => (t ? t.trim().split(/\s+/).filter(Boolean).length : 0);
         const taskBands: number[] = [];
         const stmts: D1PreparedStatement[] = [];
-        for (const task of exam.writing.tasks) {
+        for (const task of ex.writing.tasks) {
           const key = `W${task.task}`;
           const text = texts[key] ?? "";
           const marks = self[key] ?? {};
@@ -328,7 +338,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         return json({
           review: {
             raw: totalWords, total: 2, band, autoSubmitted: false,
-            questions: exam.writing.tasks.map((task) => {
+            questions: ex.writing.tasks.map((task) => {
               const key = `W${task.task}`;
               const words = count(texts[key]);
               return {
@@ -349,7 +359,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         if (row.submitted_at) return json({ error: "This section was already submitted." }, 409);
 
         const responses = body.responses ?? {};
-        const qs = questionsOf(skill);
+        const qs = questionsOf(ex, skill);
         let raw = 0;
         const stmts = qs.map((q) => {
           const response = responses[q.id] ?? null;
