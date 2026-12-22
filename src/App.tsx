@@ -5,6 +5,7 @@ import ExamRunner from "./pages/ExamRunner";
 import WritingRunner from "./pages/WritingRunner";
 import SpeakingRunner from "./pages/SpeakingRunner";
 import History from "./pages/History";
+import BandCalculator from "./components/BandCalculator";
 
 export function navigate(to: string) {
   window.history.pushState({}, "", to);
@@ -30,6 +31,7 @@ const SKILLS = [
 
 function Landing() {
   const [sections, setSections] = useState<SectionSummary[]>([]);
+  const [spot, setSpot] = useState({ x: 50, y: 20 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<{ name: string | null; isGuest: boolean } | null>(null);
@@ -55,7 +57,15 @@ function Landing() {
   const ready = sections.find((s) => s.skill === "listening")?.ready;
 
   return (
-    <div className="landing">
+    <div
+      className="landing"
+      onMouseMove={(e) => {
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        setSpot({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
+      }}
+      style={{ ["--spot-x" as string]: `${spot.x}%`, ["--spot-y" as string]: `${spot.y}%` }}
+    >
+      <div className="spotlight" aria-hidden />
       <div className="aurora" aria-hidden>
         <span className="blob b1" /><span className="blob b2" /><span className="blob b3" />
       </div>
@@ -138,6 +148,26 @@ function Landing() {
               ))}
             </tbody>
           </table>
+        </section>
+
+        <section className="stats">
+          {[["4", "sections, timed like the real paper"], ["40", "questions in Listening and in Reading"], ["0.5", "the band step IELTS actually uses"], ["0", "accounts or cards needed to start"]].map(([n, label]) => (
+            <div key={label} className="stat">
+              <b>{n}</b>
+              <span>{label}</span>
+            </div>
+          ))}
+        </section>
+
+        <section className="calcwrap">
+          <div className="calcintro">
+            <h2>Drag it. See the band.</h2>
+            <p>
+              The same conversion the exam uses, in your hands. Move the sliders to your raw Listening and Reading
+              marks and your Writing and Speaking bands; the overall band is the mean, rounded to the nearest half.
+            </p>
+          </div>
+          <BandCalculator />
         </section>
 
         <section className="honest">

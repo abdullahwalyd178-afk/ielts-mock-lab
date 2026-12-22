@@ -13,6 +13,8 @@ VOICE = {
 }
 OUT = "/tmp/ielts/public/audio/listening"
 os.makedirs(OUT, exist_ok=True)
+subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t","5","/tmp/clips/silence5.mp3"],check=True)
+subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t","0.45","/tmp/clips/silence05.mp3"],check=True)
 parts = json.load(open("/tmp/scripts.json"))
 sem = asyncio.Semaphore(6)
 

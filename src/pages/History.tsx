@@ -19,7 +19,7 @@ function Trend({ points }: { points: { date: string; band: number }[] }) {
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Overall band trend">
         {[4, 5, 6, 7, 8].map((b) => (
           <g key={b}>
-            <line x1={pad} x2={w - pad} y1={y(b)} y2={y(b)} stroke="#eef0f5" />
+            <line x1={pad} x2={w - pad} y1={y(b)} y2={y(b)} stroke="rgba(255,255,255,.07)" />
             <text x={pad - 8} y={y(b) + 4} textAnchor="end" fontSize="11" fill="#8a93a6">{b.toFixed(1)}</text>
           </g>
         ))}

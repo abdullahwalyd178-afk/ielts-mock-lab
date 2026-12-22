@@ -5,12 +5,20 @@ import { readingPassages } from "./reading";
 import { readingPassages2 } from "./reading-2";
 import { readingPassages3 } from "./reading-3";
 import { writingTasks, speakingSet } from "./writing";
+import { listeningExtra } from "./listening-extra";
 
 export const exam: Exam = {
   slug: "academic-1",
   title: "Academic Mock 1",
   level: "IELTS Academic",
-  listening: { minutes: 30, parts: [...listeningParts, ...listeningParts2] },
+  listening: {
+    minutes: 30,
+    parts: [...listeningParts, ...listeningParts2].map((part) => {
+      const extra = listeningExtra[part.part] ?? [];
+      const closing = part.script[part.script.length - 1];
+      return { ...part, script: [...part.script.slice(0, -1), ...extra, closing] };
+    }),
+  },
   reading: { minutes: 60, passages: [...readingPassages, ...readingPassages2, ...readingPassages3] },
   writing: { minutes: 60, tasks: writingTasks },
   speaking: speakingSet,
