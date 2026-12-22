@@ -1,0 +1,20 @@
+name = "ielts-mock-lab"
+main = "worker/index.ts"
+compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+account_id = "6b41777726b50d266541960b6a6b2ef1"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ielts-mock-lab"
+database_id = "61623ef4-eb6e-4773-aa95-4164006973b8"
