@@ -1,13 +1,16 @@
 import type { Exam } from "./types";
 import { listeningParts } from "./listening";
 import { listeningParts2 } from "./listening-2";
+import { readingPassages } from "./reading";
+import { readingPassages2 } from "./reading-2";
+import { readingPassages3 } from "./reading-3";
 
 export const exam: Exam = {
   slug: "academic-1",
   title: "Academic Mock 1",
   level: "IELTS Academic",
   listening: { minutes: 30, parts: [...listeningParts, ...listeningParts2] },
-  reading: { minutes: 60, passages: [] },
+  reading: { minutes: 60, passages: [...readingPassages, ...readingPassages2, ...readingPassages3] },
   writing: { minutes: 60, tasks: [] },
   speaking: {
     part1: { topic: "Introduction and interview", questions: [] },

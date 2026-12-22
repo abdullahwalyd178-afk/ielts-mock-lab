@@ -156,3 +156,7 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
   .strip{grid-template-columns:1fr}
   .exambar{gap:10px}
 }
+.passage{border-left:3px solid #e2e5ea;padding:0 0 0 18px;margin:0 0 22px}
+.passage p{font-family:var(--serif);font-size:15.5px;line-height:1.75;color:#20262f;margin:0 0 14px}
+.subtle{color:#8a93a6;font-size:13.5px;font-style:italic;margin:4px 0 10px}
+.options.row .option{max-width:100%}

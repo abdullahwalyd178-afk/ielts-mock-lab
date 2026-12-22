@@ -37,13 +37,13 @@ function Landing() {
     api.exams().then((r) => setSections(r.exams[0]?.sections ?? [])).catch(() => {});
   }, []);
 
-  async function start() {
+  async function start(skill: string = "listening") {
     setBusy(true);
     setError(null);
     try {
       try { await api.me(); } catch { await api.guest(); }
       const { attemptId } = await api.startAttempt("academic-1");
-      navigate(`/exam/${attemptId}`);
+      navigate(skill === "listening" ? `/exam/${attemptId}` : `/exam/${attemptId}/${skill}`);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -81,7 +81,7 @@ function Landing() {
           </motion.p>
           <p className="ar">امتحان آيلتس أكاديمي كامل، بتوقيت صارم، وتصحيح من السيرفر</p>
           <div className="cta-row">
-            <button className="primary" onClick={start} disabled={busy}>
+            <button className="primary" onClick={() => start("listening")} disabled={busy}>
               {busy ? "Setting up…" : "Start the Listening mock"}
             </button>
             <button className="ghost" onClick={() => navigate("/history")}>See my band history</button>
@@ -105,7 +105,7 @@ function Landing() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + i * 0.07, duration: 0.5 }}
                 whileHover={{ y: -6, rotateX: 3, rotateY: -3 }}
-                onClick={() => live && start()}
+                onClick={() => live && start(s.key)}
               >
                 <div className="card-top">
                   <h3>{s.label}</h3>
@@ -159,13 +159,13 @@ function Landing() {
 export default function App() {
   const path = usePath();
   const route = useMemo(() => {
-    const m = path.match(/^\/exam\/([\w-]+)/);
-    if (m) return { page: "exam" as const, id: m[1] };
-    if (path === "/history") return { page: "history" as const, id: "" };
-    return { page: "landing" as const, id: "" };
+    const m = path.match(/^\/exam\/([\w-]+)(?:\/(\w+))?/);
+    if (m) return { page: "exam" as const, id: m[1], skill: m[2] ?? "listening" };
+    if (path === "/history") return { page: "history" as const, id: "", skill: "listening" };
+    return { page: "landing" as const, id: "", skill: "listening" };
   }, [path]);
 
-  if (route.page === "exam") return <ExamRunner attemptId={route.id} />;
+  if (route.page === "exam") return <ExamRunner attemptId={route.id} skill={(route as any).skill} />;
   if (route.page === "history") return <History />;
   return <Landing />;
 }

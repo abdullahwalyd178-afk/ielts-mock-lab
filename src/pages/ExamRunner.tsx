@@ -4,7 +4,8 @@ import { api } from "../api";
 import { navigate } from "../App";
 
 type Q = { id: string; number: number; type: string; prompt: string; options?: string[]; wordLimit?: string; group?: string };
-type Part = { part: number; title: string; context: string; audio: string; groups: { id: string; instruction: string; from: number; to: number }[]; questions: Q[] };
+type Group = { id: string; instruction: string; from: number; to: number };
+type Part = { part: number; title: string; subtitle?: string; context?: string; audio?: string; body?: string[]; groups: Group[]; questions: Q[] };
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
@@ -14,7 +15,54 @@ function fmt(sec: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export default function ExamRunner({ attemptId }: { attemptId: string }) {
+function QuestionBlock({ q, answers, setAnswer }: { q: Q; answers: Record<string, string | string[]>; setAnswer: (id: string, v: string | string[]) => void }) {
+  return (
+    <div className="q" id={`q${q.number}`}>
+      <div className="qnum">{q.number}</div>
+      <div className="qbody">
+        {q.type === "gap" && (
+          <>
+            <label className="qprompt">{q.prompt}</label>
+            <input
+              className="gapinput"
+              value={(answers[q.id] as string) ?? ""}
+              onChange={(e) => setAnswer(q.id, e.target.value)}
+              spellCheck={false}
+              autoComplete="off"
+              placeholder={q.wordLimit ? q.wordLimit.toLowerCase() : "your answer"}
+            />
+          </>
+        )}
+        {(q.type === "mcq" || q.type === "tfng" || q.type === "ynng") && (
+          <>
+            <p className="qprompt">{q.prompt}</p>
+            <div className={`options ${q.type !== "mcq" ? "row" : ""}`}>
+              {q.options?.map((o, i) => (
+                <button key={o} className={`option ${answers[q.id] === LETTERS[i] ? "on" : ""}`} onClick={() => setAnswer(q.id, LETTERS[i])}>
+                  <span className="letter">{LETTERS[i]}</span>{o}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {q.type === "match" && (
+          <>
+            <p className="qprompt">{q.prompt}</p>
+            <div className="options row">
+              {q.options?.map((o, i) => (
+                <button key={o} className={`option small ${answers[q.id] === LETTERS[i] ? "on" : ""}`} onClick={() => setAnswer(q.id, LETTERS[i])}>
+                  <span className="letter">{LETTERS[i]}</span>{o}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ExamRunner({ attemptId, skill = "listening" }: { attemptId: string; skill?: string }) {
   const [data, setData] = useState<any>(null);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [left, setLeft] = useState(0);
@@ -26,15 +74,18 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const partIndex = useRef(0);
   const submittedRef = useRef(false);
-  const parts: Part[] = data?.payload?.parts ?? [];
+
+  const isListening = skill === "listening";
+  const units: Part[] = isListening ? data?.payload?.parts ?? [] : data?.payload?.passages ?? [];
+  const questions: Q[] = units.flatMap((u) => u.questions);
 
   useEffect(() => {
-    api.section(attemptId, "listening").then((r) => {
+    api.section(attemptId, skill).then((r) => {
       setData(r);
       if (r.review) { setReview(r.review); submittedRef.current = true; }
       setLeft(Math.round((new Date(r.deadlineAt).getTime() - Date.now()) / 1000));
     }).catch((e) => setError(e.message));
-  }, [attemptId]);
+  }, [attemptId, skill]);
 
   useEffect(() => {
     if (!data || review) return;
@@ -46,31 +97,24 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
     return () => clearInterval(t);
   }, [data, review]);
 
-  function setAnswer(id: string, value: string | string[]) {
-    setAnswers((a) => ({ ...a, [id]: value }));
-  }
-
-  function toggleMulti(id: string, letter: string) {
-    const cur = (answers[id] as string[]) ?? [];
-    setAnswer(id, cur.includes(letter) ? cur.filter((x) => x !== letter) : [...cur, letter].sort());
-  }
+  const setAnswer = (id: string, value: string | string[]) => setAnswers((a) => ({ ...a, [id]: value }));
 
   async function play() {
-    if (playing || playedAll || !parts.length) return;
+    if (playing || playedAll || !units.length) return;
     partIndex.current = 0;
     setPlaying(true);
     const el = audioRef.current!;
-    el.src = parts[0].audio;
+    el.src = units[0].audio!;
     el.currentTime = 0;
     await el.play().catch(() => setPlaying(false));
   }
 
   function onEnded() {
     const next = partIndex.current + 1;
-    if (next < parts.length) {
+    if (next < units.length) {
       partIndex.current = next;
       const el = audioRef.current!;
-      el.src = parts[next].audio;
+      el.src = units[next].audio!;
       el.play().catch(() => {});
     } else {
       setPlaying(false);
@@ -82,7 +126,7 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
     if (submittedRef.current) return;
     submittedRef.current = true;
     try {
-      const r = await api.submit(attemptId, "listening", answers, auto);
+      const r = await api.submit(attemptId, skill, answers, auto);
       setReview(r.review);
       if (audioRef.current) audioRef.current.pause();
       setPlaying(false);
@@ -95,10 +139,12 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
 
   if (error) return <div className="exam-shell"><p className="error">{error}</p><button className="primary" onClick={() => navigate("/")}>Back</button></div>;
   if (!data) return <div className="exam-shell"><p className="loading">Loading the paper…</p></div>;
+  if (review) return <Review review={review} attemptId={attemptId} skill={skill} />;
 
-  if (review) return <Review review={review} attemptId={attemptId} />;
-
-  const answeredCount = Object.values(answers).filter((v) => (Array.isArray(v) ? v.length > 0 : String(v).trim() !== "")).length;
+  const answeredCount = questions.filter((q) => {
+    const v = answers[q.id];
+    return Array.isArray(v) ? v.length > 0 : (v ?? "").trim() !== "";
+  }).length;
   const danger = left <= 300;
 
   return (
@@ -106,15 +152,17 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
       <audio ref={audioRef} onEnded={onEnded} preload="auto" />
       <header className="exambar">
         <div className="examtitle">
-          <span className="tag">Listening</span>
-          <span className="sub">4 parts · 40 questions</span>
+          <span className="tag">{skill}</span>
+          <span className="sub">{questions.length} questions</span>
         </div>
-        <div className="audiozone">
-          <button className="playbtn" onClick={play} disabled={playing || playedAll}>
-            {playedAll ? "Recording finished" : playing ? "Recording playing…" : "▶ Play the recording"}
-          </button>
-          <span className="audiohint">{playedAll ? "You cannot play it again." : playing ? `Part ${partIndex.current + 1} of ${parts.length}` : "One continuous play. No pause, no replay."}</span>
-        </div>
+        {isListening && (
+          <div className="audiozone">
+            <button className="playbtn" onClick={play} disabled={playing || playedAll}>
+              {playedAll ? "Recording finished" : playing ? "Recording playing…" : "▶ Play the recording"}
+            </button>
+            <span className="audiohint">{playedAll ? "You cannot play it again." : playing ? `Part ${partIndex.current + 1} of ${units.length}` : "One continuous play. No pause, no replay."}</span>
+          </div>
+        )}
         <div className={`clock ${danger ? "danger" : ""}`}>
           <span className="clocklabel">Time left</span>
           <span className="clockvalue">{fmt(left)}</span>
@@ -123,58 +171,23 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
 
       <div className="examgrid">
         <main className="paper">
-          {parts.map((p) => (
-            <section key={p.part} className="part">
+          {units.map((u) => (
+            <section key={u.part} className="part">
               <div className="parthead">
-                <h2>Part {p.part} · {p.title}</h2>
-                <p>{p.context}</p>
+                <h2>{isListening ? `Part ${u.part} · ` : ""}{u.title}</h2>
+                {u.subtitle && <p className="subtle">{u.subtitle}</p>}
+                {u.context && <p>{u.context}</p>}
               </div>
-              {p.groups.map((g) => (
+              {u.body && (
+                <div className="passage">
+                  {u.body.map((para, i) => <p key={i}>{para}</p>)}
+                </div>
+              )}
+              {u.groups.map((g) => (
                 <div key={g.id} className="group">
                   <p className="instruction"><b>Questions {g.from}–{g.to}.</b> {g.instruction}</p>
-                  {p.questions.filter((q) => q.group === g.id).map((q) => (
-                    <div key={q.id} className="q">
-                      <div className="qnum">{q.number}</div>
-                      <div className="qbody">
-                        {q.type === "gap" && (
-                          <>
-                            <label className="qprompt">{q.prompt}</label>
-                            <input
-                              className="gapinput"
-                              value={(answers[q.id] as string) ?? ""}
-                              onChange={(e) => setAnswer(q.id, e.target.value)}
-                              spellCheck={false}
-                              autoComplete="off"
-                              placeholder={q.wordLimit ? q.wordLimit.toLowerCase() : "your answer"}
-                            />
-                          </>
-                        )}
-                        {q.type === "mcq" && (
-                          <>
-                            <p className="qprompt">{q.prompt}</p>
-                            <div className="options">
-                              {q.options?.map((o, i) => (
-                                <button key={o} className={`option ${answers[q.id] === LETTERS[i] ? "on" : ""}`} onClick={() => setAnswer(q.id, LETTERS[i])}>
-                                  <span className="letter">{LETTERS[i]}</span>{o}
-                                </button>
-                              ))}
-                            </div>
-                          </>
-                        )}
-                        {q.type === "match" && (
-                          <>
-                            <p className="qprompt">{q.prompt}</p>
-                            <div className="options row">
-                              {q.options?.map((o, i) => (
-                                <button key={o} className={`option small ${answers[q.id] === LETTERS[i] ? "on" : ""}`} onClick={() => setAnswer(q.id, LETTERS[i])}>
-                                  <span className="letter">{LETTERS[i]}</span>{o}
-                                </button>
-                              ))}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                  {u.questions.filter((q) => q.group === g.id).map((q) => (
+                    <QuestionBlock key={q.id} q={q} answers={answers} setAnswer={setAnswer} />
                   ))}
                 </div>
               ))}
@@ -185,18 +198,18 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
         <aside className="palette">
           <h3>Questions</h3>
           <div className="grid40">
-            {parts.flatMap((p) => p.questions).map((q) => {
+            {questions.map((q) => {
               const v = answers[q.id];
               const done = Array.isArray(v) ? v.length > 0 : (v ?? "").trim() !== "";
               return (
-                <a key={q.id} href={`#q${q.number}`} className={`cell ${done ? "done" : ""}`} onClick={(e) => { e.preventDefault(); document.querySelector(`.q:nth-of-type(${q.number})`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>
+                <a key={q.id} href={`#q${q.number}`} className={`cell ${done ? "done" : ""}`} onClick={(e) => { e.preventDefault(); document.getElementById(`q${q.number}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>
                   {q.number}
                 </a>
               );
             })}
           </div>
-          <p className="progressline">{answeredCount} of 40 answered</p>
-          <button className="primary wide" onClick={() => setConfirming(true)}>Submit Listening</button>
+          <p className="progressline">{answeredCount} of {questions.length} answered</p>
+          <button className="primary wide" onClick={() => setConfirming(true)}>Submit {skill}</button>
           <p className="warnline">Once submitted you cannot change your answers.</p>
         </aside>
       </div>
@@ -204,8 +217,8 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
       {confirming && (
         <div className="modal" onClick={() => setConfirming(false)}>
           <motion.div className="modalbox" initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-            <h3>Submit Listening?</h3>
-            <p>You have answered <b>{answeredCount}</b> of 40. Time left: <b>{fmt(left)}</b>. After submitting, the answers are locked and scored.</p>
+            <h3>Submit {skill}?</h3>
+            <p>You have answered <b>{answeredCount}</b> of {questions.length}. Time left: <b>{fmt(left)}</b>. After submitting, the answers are locked and scored.</p>
             <div className="modalactions">
               <button className="ghost" onClick={() => setConfirming(false)}>Keep working</button>
               <button className="primary" onClick={() => { setConfirming(false); submit(false); }}>Submit and score</button>
@@ -217,7 +230,7 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
   );
 }
 
-function Review({ review, attemptId }: { review: any; attemptId: string }) {
+function Review({ review, attemptId, skill }: { review: any; attemptId: string; skill: string }) {
   const [finishing, setFinishing] = useState(false);
   async function finish() {
     setFinishing(true);
@@ -228,7 +241,7 @@ function Review({ review, attemptId }: { review: any; attemptId: string }) {
   return (
     <div className="exam-shell reviewpage">
       <motion.div className="scorecard" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="eyebrow">Listening · submitted{review.autoSubmitted ? " (time ran out)" : ""}</p>
+        <p className="eyebrow">{skill} · submitted{review.autoSubmitted ? " (time ran out)" : ""}</p>
         <h1>{review.raw} <span>/ {review.total}</span></h1>
         <div className="bandbadge">Band {review.band.toFixed(1)}</div>
         <div className="bar"><span style={{ width: `${pct}%` }} /></div>

@@ -89,6 +89,15 @@ function questionsOf(skill: Skill): Question[] {
   return [];
 }
 
+function sanitizeReading(passages: any[]) {
+  return passages.map((p) => ({
+    part: p.part, title: p.title, subtitle: p.subtitle, body: p.body, groups: p.groups,
+    questions: p.questions.map((q: Question) => ({
+      id: q.id, number: q.number, type: q.type, prompt: q.prompt, options: q.options, wordLimit: q.wordLimit, group: q.group,
+    })),
+  }));
+}
+
 function sanitizeListening(parts: ListeningPart[]) {
   return parts.map((p) => ({
     part: p.part,
@@ -263,7 +272,10 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           return json({ ...base, payload: null, review: { raw: row.raw, total: row.total, band: row.band, autoSubmitted: !!row.auto_submitted, questions: qs } });
         }
 
-        const payload = skill === "listening" ? { parts: sanitizeListening(exam.listening.parts) } : null;
+        const payload =
+          skill === "listening" ? { parts: sanitizeListening(exam.listening.parts) }
+          : skill === "reading" ? { passages: sanitizeReading(exam.reading.passages) }
+          : null;
         return json({ ...base, payload });
       }
 
