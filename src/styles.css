@@ -295,3 +295,30 @@ body{overflow-x:hidden}
 .practice .scorecard{color:#12161f}
 .practice .scorecard .eyebrow{color:#c2410c}
 .practice .scorecard h1 span{color:#6b7488}
+
+/* ---- speaking microphone ---- */
+.microw{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.micbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;color:var(--muted)}
+.micbar.live{border-color:rgba(249,115,22,.5);color:var(--text);background:rgba(249,115,22,.08)}
+.micdot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.micbar.live .micdot{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.18);animation:micpulse 1.4s infinite}
+@keyframes micpulse{0%,100%{opacity:1}50%{opacity:.35}}
+.meter{display:flex;align-items:flex-end;gap:3px;height:34px}
+.meter i{width:3px;border-radius:2px;background:linear-gradient(180deg,var(--accent),var(--cyan));transition:height .12s ease-out}
+.mictime{font-variant-numeric:tabular-nums;color:var(--text)}
+.micnote{padding:9px 14px;border-radius:12px;font-size:13px;border:1px solid var(--line);color:var(--muted)}
+.micnote.warn{border-color:rgba(249,115,22,.35);color:#fbbf24;background:rgba(249,115,22,.06)}
+.takes{margin-top:26px;padding:18px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.takes h3{font-size:16px;margin-bottom:4px}
+.take{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.take audio{height:36px;max-width:280px}
+.takelabel{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}
+@media (max-width:640px){.take audio{max-width:100%;width:100%}}
+
+/* ---- integrity: what is prevented vs detected ---- */
+.integritynote{display:block;margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.integritynote b{color:var(--text);font-weight:600}
+.integritypanel .integritynote{color:#4b5563}
+.integritypanel .integritynote b{color:#111827}
+.takes .ghost{color:#12161f;border-color:rgba(18,22,31,.18);background:rgba(18,22,31,.05)}
+.takes .muted{color:#6b7488}

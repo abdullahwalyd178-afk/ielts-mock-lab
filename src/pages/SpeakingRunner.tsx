@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
+import MicRecorder, { type Take } from "../components/MicRecorder";
 
 function fmt(sec: number) {
   const m = Math.floor(Math.max(0, sec) / 60);
@@ -15,6 +16,9 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
   const [phaseLeft, setPhaseLeft] = useState(0);
   const [selfBand, setSelfBand] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [takes, setTakes] = useState<Take[]>([]);
+  const [manual, setManual] = useState(false);
+  const [micStatus, setMicStatus] = useState<"idle" | "ready" | "denied" | "unsupported">("idle");
 
   useEffect(() => {
     api.section(attemptId, "speaking").then((r) => {
@@ -85,6 +89,20 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
         </div>
       </header>
 
+      <div className="microw">
+        <MicRecorder
+          recording={phase === "talk" || manual}
+          label={phase === "talk" ? "Part 2 talk" : phase === "p1" ? "Part 1 answer" : phase === "p3" ? "Part 3 answer" : "Speaking"}
+          onTake={(t) => setTakes((prev) => [t, ...prev])}
+          onStatus={setMicStatus}
+        />
+        {(phase === "p1" || phase === "p3") && (
+          <button className={`ghost small ${manual ? "on" : ""}`} onClick={() => setManual((m) => !m)}>
+            {manual ? "Stop recording" : "Record an answer"}
+          </button>
+        )}
+      </div>
+
       <main className="paper speaking">
         {phase === "p1" && (
           <>
@@ -131,6 +149,21 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
             </div>
             <div className="cta-row"><button className="primary" disabled={selfBand == null} onClick={finish}>Save and finish</button></div>
           </>
+        )}
+
+        {takes.length > 0 && (
+          <div className="takes">
+            <h3>Your recordings</h3>
+            <p className="muted">These stay on this device. Listen back before you rate yourself; nothing is uploaded.</p>
+            {takes.map((t, i) => (
+              <div className="take" key={t.url}>
+                <span className="takelabel">{t.label}</span>
+                <audio controls src={t.url} />
+                <span className="muted">{Math.floor(t.seconds / 60)}:{String(t.seconds % 60).padStart(2, "0")}</span>
+                <a className="ghost small" href={t.url} download={`speaking-${i + 1}.webm`}>Save</a>
+              </div>
+            ))}
+          </div>
         )}
       </main>
     </div>

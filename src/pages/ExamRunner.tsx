@@ -161,6 +161,46 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
     };
   }, [review]);
 
+  // Translation: we prevent it where the browser honours it (notranslate meta, html
+  // attribute, class on the root and on the paper) and we detect it where prevention fails.
+  useEffect(() => {
+    if (review || !data) return;
+    // Each distinct signal is logged once; a paper rewrite can repeat, at most once every 5s.
+    const seen = new Set<string>();
+    const flag = (what: string) => {
+      const key = what === "paper text rewritten" ? `${what}:${Math.floor(Date.now() / 5000)}` : what;
+      if (seen.has(key)) return;
+      seen.add(key);
+      setViolations((v) => (v.length > 49 ? v : [...v, { type: `translation: ${what}`, at: new Date().toISOString() }]));
+    };
+    const pageSignals = () => {
+      const de = document.documentElement;
+      if (/translated/i.test(de.className || "")) flag("browser translated the page");
+      const lang = de.getAttribute("lang");
+      if (lang && !/^en\b/i.test(lang)) flag("page language changed");
+      if (document.querySelector("iframe.goog-te-banner-frame, .goog-te-banner-frame, #goog-gt-tt, #google_translate_element, [class^='goog-te'], [id^='goog-gt']"))
+        flag("translation toolbar detected");
+    };
+    const onMut = (muts: MutationRecord[]) => {
+      for (const m of muts) {
+        if (m.type === "attributes") { pageSignals(); continue; }
+        const el = m.target instanceof Element ? m.target : m.target.parentElement;
+        if (el && el.closest(".submitbar, .clock, .mictime, .timerbox, .meter, .integrity, .leavewarn")) continue;
+        if (m.type === "characterData") flag("paper text rewritten");
+        if (m.type === "childList" && [...m.addedNodes].some((n) => n instanceof HTMLElement && /goog-(te|gt)/.test(`${n.id} ${n.className}`)))
+          flag("translation toolbar detected");
+      }
+    };
+    const domObs = new MutationObserver(onMut);
+    domObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "lang", "style"] });
+    const paper = document.querySelector(".paper");
+    if (paper) domObs.observe(paper, { characterData: true, childList: true, subtree: true });
+    const bodyObs = new MutationObserver(pageSignals);
+    bodyObs.observe(document.body, { childList: true });
+    pageSignals();
+    return () => { domObs.disconnect(); bodyObs.disconnect(); };
+  }, [review, data]);
+
   async function play() {
     if (playing || playedAll || !units.length) return;
     partIndex.current = 0;
@@ -216,7 +256,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   const danger = left <= 300;
 
   return (
-    <div className="exam">
+    <div className="exam" translate="no">
       <audio ref={audioRef} onEnded={onEnded} preload="auto" />
       <header className="exambar">
         <div className="examtitle">
@@ -248,7 +288,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
       <Proctor onViolation={(t) => logViolation(t)} />
 
       <div className="examgrid">
-        <main className="paper">
+        <main className="paper notranslate" translate="no">
           {units.map((u) => (
             <section key={u.part} className="part">
               <div className="parthead">
@@ -331,8 +371,13 @@ function Review({ review, attemptId, skill }: { review: any; attemptId: string; 
         <div className={`integritypanel ${(review.violations?.length ?? 0) > 0 ? "bad" : "clean"}`}>
           <b>Integrity</b>
           {(review.violations?.length ?? 0) === 0
-            ? <span> No tab switches or blocked copy attempts were recorded.</span>
+            ? <span> No tab switches, blocked copy attempts or translation signals were recorded.</span>
             : <span> {review.violations.length} event{review.violations.length === 1 ? "" : "s"}: {Array.from(new Set(review.violations.map((v: any) => v.type))).join(", ")}.</span>}
+          <span className="integritynote">
+            Translation: <b>prevented</b> where the browser honours it (the page is marked notranslate, so Chrome does not offer to translate it).
+            <b> Detected</b>: a changed page language, a translate toolbar, or the paper's text being rewritten under you.
+            Not detectable: a phone or computer that translates the screen outside the browser, or an extension working with full permissions.
+          </span>
         </div>
         <div className="cta-row">
           <button className="primary" onClick={finish} disabled={finishing}>{finishing ? "Saving…" : "Save and see history"}</button>
