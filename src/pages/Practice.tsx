@@ -36,6 +36,8 @@ export default function Practice() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  const topics = useMemo(() => [...new Set(items.map((i) => i.topic))], [items]);
+
   const byId = useMemo(() => new Map((result?.results ?? []).map((r: any) => [r.id, r])), [result]);
 
   return (
@@ -65,7 +67,7 @@ export default function Practice() {
         )}
 
         <div className="topics">
-          {["all", "vocabulary", "grammar", "reading", "paraphrase"].map((t) => (
+          {["all", ...topics].map((t) => (
             <button key={t} className={`pick ${topic === t ? "on" : ""}`} onClick={() => setTopic(t)}>{t}</button>
           ))}
         </div>
@@ -91,7 +93,7 @@ export default function Practice() {
                 ) : (
                   <input className="gapinput" value={answers[item.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [item.id]: e.target.value })} disabled={!!result} spellCheck={false} />
                 )}
-                {res && <p className="why">{res.correct ? "Correct. " : `Answer: ${res.answer}. `}{res.explanation}</p>}
+                {res && <p className="why">{res.correct ? "Correct. " : `Answer: ${res.answerText ?? res.answer}. `}{res.explanation}</p>}
               </div>
             );
           })}

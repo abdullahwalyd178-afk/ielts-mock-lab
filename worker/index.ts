@@ -217,7 +217,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         const ok =
           norm(response) === norm(item.answer) || (item.accept ?? []).some((a) => norm(a) === norm(response));
         if (ok) earned += item.points;
-        return { id: item.id, correct: ok, response, answer: item.answer, explanation: item.explanation, points: item.points };
+        const answerText = item.type === "mcq" ? (item.options?.["ABCD".indexOf(item.answer)] ?? item.answer) : item.answer;
+        return { id: item.id, correct: ok, response, answer: item.answer, answerText, explanation: item.explanation, points: item.points };
       });
       return json({ earned, totalPoints: bankItems.reduce((n, i) => n + i.points, 0), results });
     }
