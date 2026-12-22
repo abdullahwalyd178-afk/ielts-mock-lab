@@ -93,12 +93,20 @@ npx wrangler d1 execute ielts-mock-lab --remote --file=migrations/0001_integrity
 ```bash
 npm run typecheck     # tsc --noEmit
 npm test              # vitest: scoring (isCorrect, points) and bands (bandFor, overallBand)
+
+# contract test, against a local worker and local D1
+npm run db:local
+npm start                                   # wrangler dev on :8787
+API_BASE=http://127.0.0.1:8787 node tests/api-contract.mjs
+
+# or against the deployed worker (this creates real rows in the live database)
 API_BASE=https://ielts-mock-lab.majlis-chat-sgo7.workers.dev node tests/api-contract.mjs
 ```
 
-The contract script walks the real HTTP surface: a guest starts an attempt, a section scores out of its
-points, integrity events come back with the review, `/finish` uses the stored bands rather than anything the
-client claims, and a second `/finish` does not wipe them.
+The contract script walks the real HTTP surface: register, sign in, a wrong password, logout, a guest attempt,
+a section scoring out of its points, integrity events coming back with the review, `/finish` using the stored
+bands rather than anything the client claims, and a second `/finish` not wiping them. All 13 checks pass
+against local D1.
 
 ## Layout
 

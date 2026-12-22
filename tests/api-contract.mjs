@@ -18,6 +18,28 @@ const fail = (msg) => { console.error("FAIL", msg); process.exitCode = 1; };
 const ok = (cond, msg) => (cond ? console.log("ok  ", msg) : fail(msg));
 
 const main = async () => {
+  // register and sign in against the same database the rest of the run uses
+  const email = `contract_${Date.now()}@example.com`;
+  const reg = await call("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ email, password: "testpass1234", name: "Contract" }),
+  });
+  ok(reg.status === 200 && reg.body.user?.email === email, "register creates an account");
+  const me = await call("/api/me");
+  ok(me.body.user?.email === email && me.body.user?.isGuest === false, "the session belongs to the new account");
+
+  await call("/api/auth/logout", { method: "POST" });
+  const anon = await call("/api/me");
+  ok(anon.status === 401, "logout clears the session");
+
+  const login = await call("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password: "testpass1234" }),
+  });
+  ok(login.status === 200 && login.body.user?.email === email, "login works with the same password");
+  const wrong = await call("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password: "wrongpassword" }) });
+  ok(wrong.status === 401, "a wrong password is refused");
+
   await call("/api/auth/guest", { method: "POST" });
   const started = await call("/api/attempts", { method: "POST", body: JSON.stringify({ examSlug: "academic-1" }) });
   const id = started.body.attemptId;
