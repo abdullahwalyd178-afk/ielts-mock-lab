@@ -27,8 +27,9 @@ const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString
 async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, key, 256);
-  return `pbkdf2$120000$${hex(salt.buffer)}$${hex(bits)}`;
+  // Workers' WebCrypto refuses PBKDF2 above 100,000 iterations, so 120k threw on every signup.
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256);
+  return `pbkdf2$100000$${hex(salt.buffer)}$${hex(bits)}`;
 }
 
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
@@ -203,6 +204,24 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         return json({ error: "Email or password is not correct." }, 401);
       const cookie = await createSession(env, user.id, secure);
       return json({ user: { id: user.id, name: user.name, email: user.email, isGuest: false } }, 200, { "set-cookie": cookie });
+    }
+    if (method === "POST" && action === "upgrade") {
+      // A guest keeps every attempt: the same user row simply gains an email and a password.
+      const me = await currentUser(req, env);
+      if (!me) return json({ error: "Start a session first." }, 401);
+      if (!me.is_guest) return json({ error: "This session already has an account. Sign in instead." }, 409);
+      const body = await readJson<{ email?: string; password?: string; name?: string }>(req);
+      const email = (body.email ?? "").trim().toLowerCase();
+      const password = body.password ?? "";
+      if (!email.includes("@") || password.length < 8)
+        return json({ error: "Enter a valid email and a password of at least 8 characters." }, 400);
+      const taken = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+      if (taken) return json({ error: "That email already has an account. Sign in instead." }, 409);
+      const hash = await hashPassword(password);
+      const name = body.name?.trim() || email.split("@")[0];
+      await env.DB.prepare("UPDATE users SET email = ?, name = ?, password_hash = ?, is_guest = 0 WHERE id = ?")
+        .bind(email, name, hash, me.id).run();
+      return json({ user: { id: me.id, name, email, isGuest: false } });
     }
     if (method === "POST" && action === "logout") {
       const sid = cookieOf(req, "sid");

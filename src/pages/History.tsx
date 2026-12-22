@@ -59,7 +59,11 @@ export default function History() {
     <div className="landing history">
       <header className="nav">
         <div className="brand"><span className="mark">9</span> IELTS Mock Lab</div>
-        <nav><button className="ghost" onClick={() => navigate("/")}>New attempt</button></nav>
+        <nav>
+          <button className="ghost" onClick={() => navigate("/practice")}>Practice bank</button>
+          <button className="ghost" onClick={() => navigate("/auth")}>Account</button>
+          <button className="ghost" onClick={() => navigate("/")}>New attempt</button>
+        </nav>
       </header>
       <main>
         <h1 className="pagetitle">Your attempts</h1>

@@ -25,6 +25,11 @@ export const api = {
   guest: () => req<{ user: unknown }>("/api/auth/guest", { method: "POST" }),
   login: (email: string, password: string) => req<{ user: unknown }>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   register: (email: string, password: string, name: string) => req<{ user: unknown }>("/api/auth/register", { method: "POST", body: JSON.stringify({ email, password, name }) }),
+  upgrade: (email: string, password: string, name: string) =>
+    req<{ user: { id: string; name: string | null; email: string | null; isGuest: boolean } }>("/api/auth/upgrade", {
+      method: "POST",
+      body: JSON.stringify({ email, password, name }),
+    }),
   logout: () => req("/api/auth/logout", { method: "POST" }),
   exams: () => req<{ exams: { slug: string; title: string; level: string; sections: SectionSummary[] }[] }>("/api/exams"),
   startAttempt: (examSlug: string) => req<{ attemptId: string }>("/api/attempts", { method: "POST", body: JSON.stringify({ examSlug }) }),

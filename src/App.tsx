@@ -5,6 +5,7 @@ import ExamRunner from "./pages/ExamRunner";
 import WritingRunner from "./pages/WritingRunner";
 import SpeakingRunner from "./pages/SpeakingRunner";
 import Practice from "./pages/Practice";
+import Auth from "./pages/Auth";
 import History from "./pages/History";
 import BandCalculator from "./components/BandCalculator";
 
@@ -85,6 +86,7 @@ function Landing() {
           <a href="#how">How it works</a>
           <a href="#bands">Bands</a>
           <button className="ghost" onClick={() => navigate("/history")}>My attempts</button>
+          <button className="ghost" onClick={() => navigate("/auth")}>Account</button>
         </nav>
       </header>
 
@@ -220,6 +222,7 @@ export default function App() {
     if (m) return { page: "exam" as const, id: m[1], skill: m[2] ?? "listening" };
     if (path === "/history") return { page: "history" as const, id: "", skill: "listening" };
     if (path === "/practice") return { page: "practice" as const, id: "", skill: "listening" };
+    if (path === "/auth") return { page: "auth" as const, id: "", skill: "listening" };
     return { page: "landing" as const, id: "", skill: "listening" };
   }, [path]);
 
@@ -228,5 +231,6 @@ export default function App() {
   if (route.page === "exam") return <ExamRunner attemptId={route.id} skill={(route as any).skill} />;
   if (route.page === "history") return <History />;
   if (route.page === "practice") return <Practice />;
+  if (route.page === "auth") return <Auth />;
   return <Landing />;
 }

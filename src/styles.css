@@ -325,3 +325,10 @@ body{overflow-x:hidden}
 .sectrow{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .sectrow .ghost.small{text-transform:capitalize}
 .sectrow .ghost.small.done{border-color:rgba(34,211,238,.35);color:var(--cyan);background:rgba(34,211,238,.07)}
+
+/* ---- auth ---- */
+.authform{display:grid;gap:14px;max-width:420px;margin-top:20px}
+.authform label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.authform input{padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);font:inherit}
+.authform input:focus{outline:2px solid rgba(249,115,22,.45);outline-offset:1px}
+.muted.small{font-size:12.5px;line-height:1.5;color:var(--muted)}
