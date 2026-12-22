@@ -233,6 +233,11 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
         </aside>
       </div>
 
+      <div className="mobilebar">
+        <span>{answeredCount}/{questions.length}</span>
+        <button className="primary" onClick={() => setConfirming(true)}>Submit {skill}</button>
+      </div>
+
       {confirming && (
         <div className="modal" onClick={() => setConfirming(false)}>
           <motion.div className="modalbox" initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
