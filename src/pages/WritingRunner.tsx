@@ -24,6 +24,7 @@ function Chart({ spec }: { spec: NonNullable<Task["chart"]> }) {
   return (
     <figure className="chart">
       <figcaption>{spec.title}</figcaption>
+      <div className="chartscroll">
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={spec.title}>
         {[0, 0.25, 0.5, 0.75, 1].map((t) => {
           const y = pad + (h - pad * 2) * (1 - t);
@@ -57,6 +58,7 @@ function Chart({ spec }: { spec: NonNullable<Task["chart"]> }) {
           </g>
         ))}
       </svg>
+      </div>
       <p className="unit">{spec.unit}</p>
     </figure>
   );

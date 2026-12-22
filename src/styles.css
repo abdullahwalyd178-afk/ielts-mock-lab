@@ -247,3 +247,10 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
 .pick em{font-style:normal;font-size:10.5px;color:var(--muted);letter-spacing:.04em}
 .pick:hover{border-color:rgba(255,255,255,.25)}
 .pick.on{border-color:var(--accent);background:rgba(249,115,22,.14);box-shadow:inset 0 0 0 1px rgba(249,115,22,.35)}
+.chartscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.chartscroll svg{min-width:520px}
+@media (min-width:700px){.chartscroll svg{min-width:0}}
+.writinggrid{min-width:0}
+.paper{min-width:0}
+.chartscroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+body{overflow-x:hidden}
