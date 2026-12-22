@@ -1,5 +1,6 @@
 import { exam, questionCount } from "../shared/exam";
 import { bandFor, overallBand } from "../shared/bands";
+import { writingCriteria } from "../shared/writing";
 import type { ListeningPart, Question, Skill } from "../shared/types";
 
 export interface Env {
@@ -275,8 +276,54 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         const payload =
           skill === "listening" ? { parts: sanitizeListening(exam.listening.parts) }
           : skill === "reading" ? { passages: sanitizeReading(exam.reading.passages) }
+          : skill === "writing" ? { tasks: exam.writing.tasks, criteria: writingCriteria }
+          : skill === "speaking" ? { set: exam.speaking }
           : null;
         return json({ ...base, payload });
+      }
+
+      if (method === "POST" && path[4] === "submit" && skill === "writing") {
+        const body = await readJson<{ texts?: Record<string, string>; selfBands?: Record<string, Record<string, number>> }>(req);
+        const row = await env.DB.prepare("SELECT * FROM section_attempts WHERE attempt_id = ? AND skill = ?")
+          .bind(attemptId, skill).first<{ id: string; submitted_at: string | null }>();
+        if (!row) return json({ error: "Start the section before submitting." }, 400);
+        if (row.submitted_at) return json({ error: "This section was already submitted." }, 409);
+        const texts = body.texts ?? {};
+        const self = body.selfBands ?? {};
+        const count = (t?: string) => (t ? t.trim().split(/\s+/).filter(Boolean).length : 0);
+        const taskBands: number[] = [];
+        const stmts: D1PreparedStatement[] = [];
+        for (const task of exam.writing.tasks) {
+          const key = `W${task.task}`;
+          const text = texts[key] ?? "";
+          const marks = self[key] ?? {};
+          const values = Object.values(marks).filter((v) => typeof v === "number");
+          const band = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 2) / 2 : null;
+          if (band != null) taskBands.push(band);
+          stmts.push(
+            env.DB.prepare("INSERT INTO answers (id, section_attempt_id, question_id, response, correct) VALUES (?, ?, ?, ?, ?)")
+              .bind(uid("ans"), row.id, key, JSON.stringify({ text, words: count(text), marks, band }), band != null ? 1 : 0),
+          );
+        }
+        await env.DB.batch(stmts);
+        const band = taskBands.length ? Math.round((taskBands.reduce((a, b) => a + b, 0) / taskBands.length) * 2) / 2 : 0;
+        const totalWords = count(texts.W1) + count(texts.W2);
+        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = ?, total = ?, band = ? WHERE id = ?")
+          .bind(new Date().toISOString(), totalWords, 2, band, row.id).run();
+        return json({
+          review: {
+            raw: totalWords, total: 2, band, autoSubmitted: false,
+            questions: exam.writing.tasks.map((task) => {
+              const key = `W${task.task}`;
+              const words = count(texts[key]);
+              return {
+                id: key, number: task.task, prompt: `Task ${task.task} · ${words} words (minimum ${task.minWords})`,
+                response: String(words), answer: `${task.minWords}+`,
+                correct: words >= task.minWords, explanation: words >= task.minWords ? "Word count meets the requirement." : "Under the word count: IELTS applies a penalty for short answers.",
+              };
+            }),
+          },
+        });
       }
 
       if (method === "POST" && path[4] === "submit") {
