@@ -100,6 +100,8 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   const submittedRef = useRef(false);
   const [violations, setViolations] = useState<{ type: string; at: string }[]>([]);
   const [showLeaveWarning, setShowLeaveWarning] = useState(false);
+  const [cameraState, setCameraState] = useState<string>("idle");
+  const openedAt = useRef(Date.now());
 
   const isListening = skill === "listening";
   const units: Part[] = isListening ? data?.payload?.parts ?? [] : data?.payload?.passages ?? [];
@@ -149,10 +151,20 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
         setShowLeaveWarning(true);
       }
     };
+    // A blur is not automatically cheating: the camera permission prompt, a
+    // system dialog or a stray click elsewhere all blur the window. Only a blur
+    // that keeps the paper visible and unfocused for over a second is logged,
+    // and never while the camera is being requested.
+    let blurTimer: ReturnType<typeof setTimeout> | undefined;
     const onBlur = () => {
-      logViolation("window lost focus");
-      setShowLeaveWarning(true);
+      if (Date.now() - openedAt.current < 15000) return;
+      if (cameraState === "starting") return;
+      clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        if (!document.hidden && !document.hasFocus()) logViolation("window lost focus");
+      }, 1200);
     };
+    const onFocus = () => clearTimeout(blurTimer);
     const block = (e: Event) => {
       e.preventDefault();
       logViolation(`${e.type} blocked`);
@@ -165,15 +177,18 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
     for (const ev of ["copy", "cut", "paste", "contextmenu"]) document.addEventListener(ev, block);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      clearTimeout(blurTimer);
       for (const ev of ["copy", "cut", "paste", "contextmenu"]) document.removeEventListener(ev, block);
       document.removeEventListener("keydown", onKey);
     };
-  }, [review]);
+  }, [review, cameraState]);
 
   // Translation: we prevent it where the browser honours it (notranslate meta, html
   // attribute, class on the root and on the paper) and we detect it where prevention fails.
@@ -302,7 +317,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
         </div>
       )}
 
-      <Proctor onViolation={(t) => logViolation(t)} />
+      <Proctor onViolation={(t) => logViolation(t)} onStatusChange={setCameraState} />
 
       <div className="examgrid">
         <main className="paper notranslate" translate="no">

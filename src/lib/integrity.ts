@@ -18,8 +18,21 @@ export function useIntegrity(active: boolean) {
   useEffect(() => {
     if (!active) return;
 
-    const onVisibility = () => { if (document.hidden) log("left the paper"); };
-    const onBlur = () => log("window lost focus");
+    const openedAt = Date.now();
+    let blurTimer: ReturnType<typeof setTimeout> | undefined;
+    const onVisibility = () => {
+      clearTimeout(blurTimer);
+      if (document.hidden) log("left the paper");
+    };
+    // Only a blur that lasts: the camera prompt and system dialogs blur the window too.
+    const onBlur = () => {
+      if (Date.now() - openedAt < 15000) return;
+      clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        if (!document.hidden && !document.hasFocus()) log("window lost focus");
+      }, 1200);
+    };
+    const onFocus = () => clearTimeout(blurTimer);
     const block = (e: Event) => { e.preventDefault(); log(`${e.type} blocked`); };
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && ["c", "x", "v", "u", "p"].includes(e.key.toLowerCase())) {
@@ -30,6 +43,7 @@ export function useIntegrity(active: boolean) {
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
     for (const ev of ["copy", "cut", "paste", "contextmenu"]) document.addEventListener(ev, block);
     document.addEventListener("keydown", onKey);
 
@@ -69,6 +83,8 @@ export function useIntegrity(active: boolean) {
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      clearTimeout(blurTimer);
       for (const ev of ["copy", "cut", "paste", "contextmenu"]) document.removeEventListener(ev, block);
       document.removeEventListener("keydown", onKey);
       domObs.disconnect();

@@ -8,10 +8,12 @@ type Status = "idle" | "starting" | "live" | "denied" | "unsupported";
  * provides one. It cannot see other screens, other people off camera, or stop a
  * screenshot, and the UI says so rather than pretending otherwise.
  */
-export default function Proctor({ onViolation }: { onViolation: (type: string) => void }) {
+export default function Proctor({ onViolation, onStatusChange }: { onViolation: (type: string) => void; onStatusChange?: (s: Status) => void }) {
   const [status, setStatus] = useState<Status>("idle");
   const [face, setFace] = useState<"unknown" | "present" | "absent">("unknown");
   const [note, setNote] = useState<string>("");
+
+  useEffect(() => { onStatusChange?.(status); }, [status]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
