@@ -164,7 +164,7 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
                 <span className="takelabel">{t.label}</span>
                 <audio controls src={t.url} />
                 <span className="muted">{Math.floor(t.seconds / 60)}:{String(t.seconds % 60).padStart(2, "0")}</span>
-                <a className="ghost small" href={t.url} download={`speaking-${i + 1}.webm`}>Save</a>
+                <a className="ghost small" href={t.url} download={`speaking-${i + 1}.${t.ext}`}>Save</a>
               </div>
             ))}
           </div>

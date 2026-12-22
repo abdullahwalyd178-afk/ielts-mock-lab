@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 
-export type Take = { url: string; seconds: number; label: string };
+export type Take = { url: string; seconds: number; label: string; ext: string };
+
+/** iOS Safari has no webm recorder; it records mp4. Pick the first supported container. */
+const MIME_ORDER = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/mp4;codecs=mp4a.40.2", "audio/aac"];
+function pickMime(): string | null {
+  if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return null;
+  return MIME_ORDER.find((m) => MediaRecorder.isTypeSupported(m)) ?? null;
+}
+function extFor(type: string): string {
+  if (type.includes("mp4") || type.includes("aac")) return "m4a";
+  if (type.includes("ogg")) return "ogg";
+  return "webm";
+}
 
 type Props = {
   /** true while the parent wants audio captured (e.g. the Part 2 talk phase) */
@@ -68,13 +80,15 @@ export default function MicRecorder({ recording, label, onTake, onStatus }: Prop
           rafRef.current = requestAnimationFrame(tick);
         } catch { /* meter is decoration */ }
 
-        const rec = new MediaRecorder(stream);
+        const mime = pickMime();
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
         chunksRef.current = [];
         rec.ondataavailable = (e) => { if (e.data.size) chunksRef.current.push(e.data); };
         rec.onstop = () => {
-          const blob = new Blob(chunksRef.current, { type: chunksRef.current[0]?.type || "audio/webm" });
+          const type = chunksRef.current[0]?.type || recRef.current?.mimeType || "audio/webm";
+          const blob = new Blob(chunksRef.current, { type });
           if (blob.size > 0) {
-            onTake({ url: URL.createObjectURL(blob), seconds: Math.round((Date.now() - startedRef.current) / 1000), label });
+            onTake({ url: URL.createObjectURL(blob), seconds: Math.round((Date.now() - startedRef.current) / 1000), label, ext: extFor(type) });
           }
         };
         startedRef.current = Date.now();
