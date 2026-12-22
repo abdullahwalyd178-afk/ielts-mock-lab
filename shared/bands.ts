@@ -17,6 +17,7 @@ const ACADEMIC_READING: [number, number][] = [
 ];
 
 export function bandFor(skill: Skill, raw: number, total: number): number {
+  if (!Number.isFinite(raw) || !Number.isFinite(total) || total <= 0) return 0;
   const table = skill === "listening" ? LISTENING : ACADEMIC_READING;
   // Scale to the 40-question table if the section is shorter.
   const scaled = total === 40 ? raw : Math.round((raw / total) * 40);

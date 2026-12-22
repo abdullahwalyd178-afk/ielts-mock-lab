@@ -228,7 +228,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
     if (submittedRef.current) return;
     submittedRef.current = true;
     try {
-      const r = await api.submit(attemptId, skill, answers, auto, violations);
+      const r = await api.submitObjective(attemptId, skill === "listening" ? "listening" : "reading", answers, auto, violations);
       setReview(r.review);
       if (audioRef.current) audioRef.current.pause();
       setPlaying(false);
@@ -360,13 +360,13 @@ function Review({ review, attemptId, skill }: { review: any; attemptId: string; 
     await api.finish(attemptId, {}).catch(() => {});
     navigate("/history");
   }
-  const pct = Math.round((review.raw / review.total) * 100);
+  const pct = review.total > 0 ? Math.round((review.raw / review.total) * 100) : 0;
   return (
     <div className="exam-shell reviewpage">
       <motion.div className="scorecard" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <p className="eyebrow">{skill} · submitted{review.autoSubmitted ? " (time ran out)" : ""}</p>
         <h1>{review.raw} <span>/ {review.total} points</span></h1>
-        <div className="bandbadge">Band {review.band.toFixed(1)}</div>
+        <div className="bandbadge">Band {Number(review.band ?? 0).toFixed(1)}</div>
         <div className="bar"><span style={{ width: `${pct}%` }} /></div>
         <div className={`integritypanel ${(review.violations?.length ?? 0) > 0 ? "bad" : "clean"}`}>
           <b>Integrity</b>

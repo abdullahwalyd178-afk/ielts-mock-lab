@@ -273,13 +273,18 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     }
 
     if (method === "POST" && path.length === 3 && path[2] === "finish") {
-      const body = await readJson<{ writingBand?: number; speakingBand?: number }>(req);
+      // Bands come from the stored section attempts, not from whatever the client claims.
+      await readJson<{ writingBand?: number; speakingBand?: number }>(req);
       const bands = await env.DB.prepare("SELECT skill, band FROM section_attempts WHERE attempt_id = ? AND submitted_at IS NOT NULL")
         .bind(attemptId).all<{ skill: string; band: number }>();
       const map = Object.fromEntries(bands.results.map((r) => [r.skill, r.band]));
-      const overall = overallBand([map.listening ?? null, map.reading ?? null, body.writingBand ?? null, body.speakingBand ?? null]);
-      await env.DB.prepare("UPDATE attempts SET status = 'completed', completed_at = ?, overall_band = ?, self_writing_band = ?, self_speaking_band = ? WHERE id = ?")
-        .bind(new Date().toISOString(), overall, body.writingBand ?? null, body.speakingBand ?? null, attemptId).run();
+      const writingBand = map.writing ?? null;
+      const speakingBand = map.speaking ?? null;
+      const overall = overallBand([map.listening ?? null, map.reading ?? null, writingBand, speakingBand]);
+      // COALESCE keeps an already stored self band when this call does not carry one.
+      await env.DB.prepare(
+        "UPDATE attempts SET status = 'completed', completed_at = ?, overall_band = ?, self_writing_band = COALESCE(?, self_writing_band), self_speaking_band = COALESCE(?, self_speaking_band) WHERE id = ?",
+      ).bind(new Date().toISOString(), overall, writingBand, speakingBand, attemptId).run();
       return json({ overallBand: overall });
     }
 
@@ -334,19 +339,20 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       }
 
       if (method === "POST" && path[4] === "submit" && skill === "speaking") {
-        const body = await readJson<{ selfBand?: number }>(req);
+        const body = await readJson<{ selfBand?: number; violations?: { type: string; at: string }[] }>(req);
         const row = await env.DB.prepare("SELECT * FROM section_attempts WHERE attempt_id = ? AND skill = ?")
           .bind(attemptId, skill).first<{ id: string; submitted_at: string | null }>();
         if (!row) return json({ error: "Start the section before submitting." }, 400);
         if (row.submitted_at) return json({ error: "This section was already submitted." }, 409);
         const band = typeof body.selfBand === "number" ? Math.round(body.selfBand * 2) / 2 : 0;
-        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = 0, total = 0, band = ? WHERE id = ?")
-          .bind(new Date().toISOString(), band, row.id).run();
+        const vlog = Array.isArray((body as any).violations) ? (body as any).violations.slice(0, 50) : [];
+        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = 0, total = 0, band = ?, violations = ?, violation_log = ? WHERE id = ?")
+          .bind(new Date().toISOString(), band, vlog.length, JSON.stringify(vlog), row.id).run();
         return json({ review: { raw: 0, total: 0, band, autoSubmitted: false, questions: [] } });
       }
 
       if (method === "POST" && path[4] === "submit" && skill === "writing") {
-        const body = await readJson<{ texts?: Record<string, string>; selfBands?: Record<string, Record<string, number>> }>(req);
+        const body = await readJson<{ texts?: Record<string, string>; selfBands?: Record<string, Record<string, number>>; violations?: { type: string; at: string }[] }>(req);
         const row = await env.DB.prepare("SELECT * FROM section_attempts WHERE attempt_id = ? AND skill = ?")
           .bind(attemptId, skill).first<{ id: string; submitted_at: string | null }>();
         if (!row) return json({ error: "Start the section before submitting." }, 400);
@@ -371,8 +377,9 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         await env.DB.batch(stmts);
         const band = taskBands.length ? Math.round((taskBands.reduce((a, b) => a + b, 0) / taskBands.length) * 2) / 2 : 0;
         const totalWords = count(texts.W1) + count(texts.W2);
-        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = ?, total = ?, band = ? WHERE id = ?")
-          .bind(new Date().toISOString(), totalWords, 2, band, row.id).run();
+        const vlog = Array.isArray(body.violations) ? body.violations.slice(0, 50) : [];
+        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = ?, total = ?, band = ?, violations = ?, violation_log = ? WHERE id = ?")
+          .bind(new Date().toISOString(), totalWords, 2, band, vlog.length, JSON.stringify(vlog), row.id).run();
         return json({
           review: {
             raw: totalWords, total: 2, band, autoSubmitted: false,

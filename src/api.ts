@@ -11,6 +11,15 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+export type Violation = { type: string; at: string };
+
+export type SectionReview = {
+  review: {
+    raw: number; total: number; band: number; autoSubmitted: boolean;
+    violations?: Violation[]; questions: { id: string; number: number; prompt: string; response: string; answer: string; correct: boolean; explanation: string }[];
+  };
+};
+
 export const api = {
   me: () => req<{ user: { id: string; name: string | null; email: string | null; isGuest: boolean } }>("/api/me"),
   guest: () => req<{ user: unknown }>("/api/auth/guest", { method: "POST" }),
@@ -21,8 +30,27 @@ export const api = {
   startAttempt: (examSlug: string) => req<{ attemptId: string }>("/api/attempts", { method: "POST", body: JSON.stringify({ examSlug }) }),
   attempt: (id: string) => req<any>(`/api/attempts/${id}`),
   section: (id: string, skill: string) => req<any>(`/api/attempts/${id}/sections/${skill}`),
-  submit: (id: string, skill: string, responses: Record<string, string | string[]>, autoSubmitted = false, violations: { type: string; at: string }[] = []) =>
-    req<any>(`/api/attempts/${id}/sections/${skill}/submit`, { method: "POST", body: JSON.stringify({ responses, autoSubmitted, violations }) }),
+  submitObjective: (
+    id: string,
+    skill: "listening" | "reading",
+    responses: Record<string, string | string[]>,
+    autoSubmitted = false,
+    violations: Violation[] = [],
+  ) =>
+    req<SectionReview>(`/api/attempts/${id}/sections/${skill}/submit`, {
+      method: "POST",
+      body: JSON.stringify({ responses, autoSubmitted, violations }),
+    }),
+  submitWriting: (id: string, texts: Record<string, string>, selfBands: Record<string, Record<string, number>>, violations: Violation[] = []) =>
+    req<SectionReview>(`/api/attempts/${id}/sections/writing/submit`, {
+      method: "POST",
+      body: JSON.stringify({ texts, selfBands, violations }),
+    }),
+  submitSpeaking: (id: string, selfBand: number | null, violations: Violation[] = []) =>
+    req<SectionReview>(`/api/attempts/${id}/sections/speaking/submit`, {
+      method: "POST",
+      body: JSON.stringify({ selfBand, violations }),
+    }),
   finish: (id: string, body: { writingBand?: number; speakingBand?: number }) =>
     req<any>(`/api/attempts/${id}/finish`, { method: "POST", body: JSON.stringify(body) }),
   history: () => req<{ attempts: any[] }>("/api/attempts"),

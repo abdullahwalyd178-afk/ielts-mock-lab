@@ -108,7 +108,7 @@ export default function WritingRunner({ attemptId }: { attemptId: string }) {
   async function submit() {
     setSaving(true);
     try {
-      const r = await api.submit(attemptId, "writing", { texts, selfBands: marks } as any, false, violations);
+      const r = await api.submitWriting(attemptId, texts, marks, violations);
       setReview(r.review);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {

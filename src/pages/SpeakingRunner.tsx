@@ -65,7 +65,7 @@ export default function SpeakingRunner({ attemptId }: { attemptId: string }) {
 
   async function finish() {
     try {
-      await api.submit(attemptId, "speaking", { selfBand } as any, false, violations);
+      await api.submitSpeaking(attemptId, selfBand, violations);
       await api.finish(attemptId, { speakingBand: selfBand ?? undefined }).catch(() => {});
       navigate("/history");
     } catch (e) {

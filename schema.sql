@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS section_attempts (
   total INTEGER,
   band REAL,
   auto_submitted INTEGER NOT NULL DEFAULT 0,
+  violations INTEGER NOT NULL DEFAULT 0,
+  violation_log TEXT,
   UNIQUE (attempt_id, skill)
 );
 CREATE TABLE IF NOT EXISTS answers (
@@ -48,4 +50,5 @@ CREATE INDEX IF NOT EXISTS idx_attempts_user ON attempts(user_id, started_at DES
 CREATE INDEX IF NOT EXISTS idx_sections_attempt ON section_attempts(attempt_id);
 CREATE INDEX IF NOT EXISTS idx_answers_section ON answers(section_attempt_id);
 
--- added later: proctoring counters (ALTERs are separate so schema.sql can re-run)
+-- For databases created before the integrity columns existed, run
+-- migrations/0001_integrity.sql once instead.
