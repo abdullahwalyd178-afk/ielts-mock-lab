@@ -37,7 +37,21 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   const salt = new Uint8Array(saltHex.match(/../g)!.map((h) => parseInt(h, 16)));
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: Number(iterStr), hash: "SHA-256" }, key, 256);
-  return hex(bits) === hashHex;
+  return timingSafeEqual(hex(bits), hashHex);
+}
+
+/** Compares two strings without leaking where they first differ. */
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** A self-assessed band must be a real IELTS half band between 0 and 9. */
+function selfBandValue(v: unknown): number | null {
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 9) return null;
+  return Math.round(v * 2) === v * 2 ? v : null;
 }
 
 /* ---------- sessions ---------- */
@@ -193,7 +207,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     if (method === "POST" && action === "logout") {
       const sid = cookieOf(req, "sid");
       if (sid) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(sid).run();
-      return json({ ok: true }, 200, { "set-cookie": "sid=; HttpOnly; Path=/; Max-Age=0" });
+      const secureLogout = new URL(req.url).protocol === "https:" ? "; Secure" : "";
+      return json({ ok: true }, 200, { "set-cookie": `sid=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secureLogout}` });
     }
     return json({ error: "Not found" }, 404);
   }
@@ -344,7 +359,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           .bind(attemptId, skill).first<{ id: string; submitted_at: string | null }>();
         if (!row) return json({ error: "Start the section before submitting." }, 400);
         if (row.submitted_at) return json({ error: "This section was already submitted." }, 409);
-        const band = typeof body.selfBand === "number" ? Math.round(body.selfBand * 2) / 2 : 0;
+        const band = selfBandValue(body.selfBand) ?? 0;
         const vlog = Array.isArray((body as any).violations) ? (body as any).violations.slice(0, 50) : [];
         await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = 0, total = 0, band = ?, violations = ?, violation_log = ? WHERE id = ?")
           .bind(new Date().toISOString(), band, vlog.length, JSON.stringify(vlog), row.id).run();
@@ -366,7 +381,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           const key = `W${task.task}`;
           const text = texts[key] ?? "";
           const marks = self[key] ?? {};
-          const values = Object.values(marks).filter((v) => typeof v === "number");
+          const values = Object.values(marks).map(selfBandValue).filter((v): v is number => v != null);
           const band = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 2) / 2 : null;
           if (band != null) taskBands.push(band);
           stmts.push(
@@ -446,7 +461,8 @@ export default {
       try {
         return await handleApi(req, env, url);
       } catch (err) {
-        return json({ error: "Server error", detail: String(err) }, 500);
+        console.error("unhandled", err);
+        return json({ error: "Server error" }, 500);
       }
     }
     const res = await env.ASSETS.fetch(req);
