@@ -1,79 +1,120 @@
 # IELTS Mock Lab
 
-A strict, IELTS Academic style mock exam you can sit in the browser: real section clocks, one continuous
-listening recording, auto-submit when the time runs out, server-side scoring and a review screen that shows
-the correct answer and why.
+A strict IELTS Academic mock exam you can sit in the browser: real section clocks, one continuous listening
+recording, auto-submit when time runs out, server-side scoring, integrity logging, and a review that shows the
+right answer and why.
 
 Live: https://ielts-mock-lab.majlis-chat-sgo7.workers.dev
 
-## What works today
+Everything runs on Cloudflare's free tier (Worker + D1 + static assets). No credit card, no paid plan, no
+third-party service holding the papers.
 
-- **Listening** — 4 parts, 40 questions, 30 minutes. The recording plays once: no scrub bar, no replay,
-  and the parts play continuously. The clock is set by the server when the section starts, so reloading the
-  page does not give you extra time. At zero it submits itself.
-- **Scoring** — the browser never receives the answer key. It posts answers, the Worker marks them against
-  the key and returns raw marks, the band from the published Academic conversion table, and a one-line
-  reason for every question.
-- **Attempts** — guest attempts and accounts, attempt history and per-section bands.
+## What is in it
 
-Reading, Writing and Speaking are next (see Roadmap).
+Two complete papers, `academic-1` and `academic-2`, picked from the landing page:
+
+- **Listening** - 4 parts, 40 questions, 30 minutes. The recording is one continuous file per part: no scrub
+  bar, no replay, and the parts play back to back. The clock is set by the server when the section opens, so a
+  reload does not buy extra time, and the paper submits itself at zero.
+- **Reading** - 3 passages, 40 questions, 60 minutes, same clock rules.
+- **Writing** - Task 1 with a generated chart and Task 2, 60 minutes, live word counts. You mark yourself
+  against the four public criteria for each task and the band is the mean.
+- **Speaking** - the three parts with the real timings: Part 1 questions, a cue card with one minute of
+  preparation and two minutes of talking, then Part 3 discussion. The microphone records your answers locally
+  with a level meter; you can play each take back and download it before rating yourself.
+
+Every question carries a visible point value (matching-headings and multi-answer items are worth 2, others 1
+or 3), and the band is computed from points, not from the count of questions.
+
+**Practice bank** at `/practice`: 100 short items in six topics - vocabulary, grammar, reading, paraphrase,
+collocation, word-form - 161 points in total. Answers are checked on the server, so the key never ships to the
+browser, and each item returns an explanation.
+
+## Integrity during a paper
+
+The paper records what a browser can actually observe, and the result screen says exactly that:
+
+| Signal | What happens |
+| --- | --- |
+| Tab switch or minimise | logged as "left the paper", warning shown, appears in the result |
+| Copy, cut, paste, right-click, Ctrl+C/X/V/U/P | blocked and logged |
+| Window loses focus | logged only if the paper stayed visible and unfocused for over a second, and never while the camera is being requested |
+| Machine translation | **prevented** where the browser honours it: `translate="no"` on the document and the paper, plus the notranslate meta. **Detected** where it is not: a translated document state, a changed page language, a translate toolbar, or the paper's text being rewritten |
+| Camera (optional) | on demand, with face detection where the browser supports it: camera stopped, covered, too dark, permission refused, no face in frame |
+
+What it cannot do, and does not claim: a web page cannot list or block installed extensions, cannot see a
+phone translating the screen, and cannot prove who is in the room. The camera is evidence, not proof.
 
 ## Stack
 
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Front end | React 19 + Vite + TypeScript, Framer Motion | static assets, no server rendering needed for an exam |
-| Back end | Cloudflare Worker (TypeScript, hand-written router) | one deploy target, no cold-start games, free tier |
-| Database | Cloudflare D1 (SQLite) | free tier, no card, same platform as the Worker |
-| Auth | cookie sessions, PBKDF2-SHA256 (120k iterations) via WebCrypto | no third-party auth dependency |
-| Hosting | Cloudflare Workers + static assets | free tier, no credit card |
+| Layer | Choice |
+| --- | --- |
+| Front end | React 19 + Vite + TypeScript, Framer Motion |
+| Back end | Cloudflare Worker, hand-written router (`worker/index.ts`) |
+| Database | Cloudflare D1 (SQLite) |
+| Auth | cookie sessions, PBKDF2-SHA256 (100,000 iterations, the Workers ceiling) via WebCrypto |
+| Tests | Vitest for the pure logic, plus a contract script against a running worker |
 
-The Worker serves `/api/*` itself and hands everything else to the static asset bundle, so the SPA and the
-API live on one origin and one free deployment.
-
-## Free tier, plainly
-
-Cloudflare's free plan allows 100,000 Worker requests per day and 5 GB of D1 storage. For personal mock
-exams that is far more than needed; there is no card on the account and nothing here can bill.
+The browser never receives the answer key. It posts answers; the worker marks them, stores them, and returns
+raw points, the band from the published Academic conversion tables, and a reason per question.
 
 ## Run it locally
 
 ```bash
 npm install
-npm run build
-npx wrangler d1 create ielts-mock-lab      # once, copy the database_id into wrangler.toml
-npm run db:local                            # creates the tables in the local D1
-npm start                                   # wrangler dev, serves the built app + API
+npx wrangler d1 create ielts-mock-lab        # once, then paste the id into wrangler.toml
+npm run db:local                             # schema for the local D1
+npm run dev                                  # vite dev server
+npm start                                    # worker + static assets on :8787 (wrangler dev)
 ```
 
-`npm run dev` runs the Vite dev server for the UI only; use `npm start` when you need the API.
+`npm run dev` alone serves the SPA but not the API; use `npm start` for the full app.
 
 ## Deploy
 
 ```bash
-npm run build
-npm run db:remote        # first time only, or after changing schema.sql
+npm run typecheck && npm run build
+rm -rf .wrangler          # stale asset manifest otherwise serves old file names
 npx wrangler deploy
 ```
 
-## Data model
+After a deploy, Cloudflare can serve the previous asset filenames for ~20-30 seconds. `public/_headers` sets
+`Cache-Control: no-store` on `/` and `/index.html`, but a hard reload in that window is normal.
 
-`users` → `sessions`, `attempts` → `section_attempts` → `answers`. Exam content lives in `shared/` as typed
-data (server-side only); the client receives questions with the answer and explanation stripped.
+Database changes: `schema.sql` is the current shape. For a database created before the integrity columns
+existed, run `migrations/0001_integrity.sql` once:
 
-## Content and honesty
+```bash
+npx wrangler d1 execute ielts-mock-lab --remote --file=migrations/0001_integrity.sql
+```
 
-- All questions, passages and listening scripts are original, written to IELTS shape and difficulty. Nothing
-  is copied from Cambridge University Press or the British Council.
-- The band conversion tables are the publicly published Academic raw-score conversions.
-- Listening audio is synthesised speech (Edge neural voices, one per speaker), not a real recording; real
-  IELTS audio is copyrighted. It still plays once, continuously, with no replay.
-- Writing and Speaking will use the official band descriptors and a self-assessment panel, not an invented
-  automatic band.
+## Tests
 
-## Roadmap
+```bash
+npm run typecheck     # tsc --noEmit
+npm test              # vitest: scoring (isCorrect, points) and bands (bandFor, overallBand)
+API_BASE=https://ielts-mock-lab.majlis-chat-sgo7.workers.dev node tests/api-contract.mjs
+```
 
-1. Reading: 3 passages, 40 questions, 60 minutes (in progress).
-2. Writing: Task 1 with a generated chart, Task 2, word counts, descriptor-based self-marking.
-3. Speaking: cue card with prep and speak timers, recorded answers, prompt bank.
-4. Band history chart across attempts.
+The contract script walks the real HTTP surface: a guest starts an attempt, a section scores out of its
+points, integrity events come back with the review, `/finish` uses the stored bands rather than anything the
+client claims, and a second `/finish` does not wipe them.
+
+## Layout
+
+```
+shared/     exam papers, practice bank, scoring, band tables, types (used by both sides)
+worker/     the API: auth, attempts, section clocks, scoring, integrity storage
+src/        the SPA: landing, exam runners, practice bank, history, account
+public/     generated listening audio and headers
+scripts/    audio generation (edge-tts) and the script dump used to produce it
+tests/      vitest unit tests and the API contract script
+```
+
+## Honest limits
+
+- The listening recordings are synthesised speech, one voice per speaker, not a Cambridge recording.
+- The questions are original, written to the same shape and difficulty; nothing is copied from Cambridge or
+  the British Council.
+- Writing and Speaking are self-marked against the public descriptors. No machine grades them honestly.
+- The camera and the integrity log are what a browser can see. They are not a proctoring service.

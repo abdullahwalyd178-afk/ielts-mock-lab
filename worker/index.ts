@@ -2,6 +2,7 @@ import { exams, getExam, questionCount } from "../shared/exams";
 import { bandFor, overallBand } from "../shared/bands";
 import { writingCriteria } from "../shared/writing";
 import { bankItems } from "../shared/bank";
+import { isCorrect, norm, pts, totalPoints } from "../shared/scoring";
 import type { ListeningPart, Question, Skill } from "../shared/types";
 
 export interface Env {
@@ -88,26 +89,6 @@ async function currentUser(req: Request, env: Env): Promise<User | null> {
 }
 
 /* ---------- scoring ---------- */
-const norm = (s: string) =>
-  s.toLowerCase().replace(/[£$]/g, "").replace(/[^a-z0-9\s.]/g, " ").replace(/\s+/g, " ").trim();
-
-const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
-
-function isCorrect(q: Question, response: string | string[] | null | undefined): boolean {
-  if (response == null) return false;
-  // Headings and other option lists are answered with a letter; the key may be
-  // written as the heading's numeral (e.g. "ii"), so accept the matching option.
-  if (typeof response === "string" && /^[A-H]$/.test(response) && q.options?.length) {
-    const opt = q.options[LETTERS.indexOf(response)];
-    if (opt && norm(opt).startsWith(norm(String(q.answer)))) return true;
-  }
-  const given = Array.isArray(response) ? response.map(norm).sort().join("|") : norm(response);
-  const want = Array.isArray(q.answer) ? q.answer.map(norm).sort().join("|") : norm(q.answer);
-  if (given === want) return true;
-  if (typeof response === "string" && q.accept?.some((a) => norm(a) === norm(response))) return true;
-  return false;
-}
-
 function questionsOf(ex: ReturnType<typeof getExam>, skill: Skill): Question[] {
   if (skill === "listening") return ex.listening.parts.flatMap((p) => p.questions);
   if (skill === "reading") return ex.reading.passages.flatMap((p) => p.questions);
@@ -121,19 +102,6 @@ function sanitizeReading(passages: any[]) {
       id: q.id, number: q.number, type: q.type, prompt: q.prompt, options: q.options, wordLimit: q.wordLimit, group: q.group, points: pts(q),
     })),
   }));
-}
-
-const pts = (q: Question): number =>
-  typeof q.points === "number"
-    ? q.points
-    : q.type === "match" && /^[ivx]+$/i.test(String(q.answer))
-      ? 2
-      : q.type === "multi"
-        ? 2
-        : 1;
-
-function totalPoints(qs: Question[]): number {
-  return qs.reduce((n, q) => n + pts(q), 0);
 }
 
 function sanitizeListening(parts: ListeningPart[]) {
