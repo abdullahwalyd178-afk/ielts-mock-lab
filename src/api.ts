@@ -21,8 +21,8 @@ export const api = {
   startAttempt: (examSlug: string) => req<{ attemptId: string }>("/api/attempts", { method: "POST", body: JSON.stringify({ examSlug }) }),
   attempt: (id: string) => req<any>(`/api/attempts/${id}`),
   section: (id: string, skill: string) => req<any>(`/api/attempts/${id}/sections/${skill}`),
-  submit: (id: string, skill: string, responses: Record<string, string | string[]>, autoSubmitted = false) =>
-    req<any>(`/api/attempts/${id}/sections/${skill}/submit`, { method: "POST", body: JSON.stringify({ responses, autoSubmitted }) }),
+  submit: (id: string, skill: string, responses: Record<string, string | string[]>, autoSubmitted = false, violations: { type: string; at: string }[] = []) =>
+    req<any>(`/api/attempts/${id}/sections/${skill}/submit`, { method: "POST", body: JSON.stringify({ responses, autoSubmitted, violations }) }),
   finish: (id: string, body: { writingBand?: number; speakingBand?: number }) =>
     req<any>(`/api/attempts/${id}/finish`, { method: "POST", body: JSON.stringify(body) }),
   history: () => req<{ attempts: any[] }>("/api/attempts"),

@@ -47,3 +47,5 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_attempts_user ON attempts(user_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sections_attempt ON section_attempts(attempt_id);
 CREATE INDEX IF NOT EXISTS idx_answers_section ON answers(section_attempt_id);
+
+-- added later: proctoring counters (ALTERs are separate so schema.sql can re-run)

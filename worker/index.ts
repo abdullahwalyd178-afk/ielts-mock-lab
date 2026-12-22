@@ -102,9 +102,22 @@ function sanitizeReading(passages: any[]) {
   return passages.map((p) => ({
     part: p.part, title: p.title, subtitle: p.subtitle, body: p.body, groups: p.groups,
     questions: p.questions.map((q: Question) => ({
-      id: q.id, number: q.number, type: q.type, prompt: q.prompt, options: q.options, wordLimit: q.wordLimit, group: q.group,
+      id: q.id, number: q.number, type: q.type, prompt: q.prompt, options: q.options, wordLimit: q.wordLimit, group: q.group, points: pts(q),
     })),
   }));
+}
+
+const pts = (q: Question): number =>
+  typeof q.points === "number"
+    ? q.points
+    : q.type === "match" && /^[ivx]+$/i.test(String(q.answer))
+      ? 2
+      : q.type === "multi"
+        ? 2
+        : 1;
+
+function totalPoints(qs: Question[]): number {
+  return qs.reduce((n, q) => n + pts(q), 0);
 }
 
 function sanitizeListening(parts: ListeningPart[]) {
@@ -260,8 +273,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           const id = uid("sec");
           await env.DB.prepare(
             "INSERT INTO section_attempts (id, attempt_id, skill, started_at, deadline_at, total) VALUES (?, ?, ?, ?, ?, ?)",
-          ).bind(id, attemptId, skill, now.toISOString(), deadline.toISOString(), questionsOf(ex, skill).length).run();
-          row = { id, started_at: now.toISOString(), deadline_at: deadline.toISOString(), submitted_at: null, raw: null, total: questionsOf(ex, skill).length, band: null, auto_submitted: 0 };
+          ).bind(id, attemptId, skill, now.toISOString(), deadline.toISOString(), totalPoints(questionsOf(ex, skill))).run();
+          row = { id, started_at: now.toISOString(), deadline_at: deadline.toISOString(), submitted_at: null, raw: null, total: totalPoints(questionsOf(ex, skill)), band: null, auto_submitted: 0 };
         }
 
         const base = {
@@ -279,11 +292,12 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
             const a = byId.get(q.id);
             return {
               id: q.id, number: q.number, prompt: q.prompt,
-              response: a ? JSON.parse(a.response) : null,
+              response: a ? JSON.parse(a.response) : null, points: pts(q),
               answer: q.answer, correct: !!a?.correct, explanation: q.explanation,
             };
           });
-          return json({ ...base, payload: null, review: { raw: row.raw, total: row.total, band: row.band, autoSubmitted: !!row.auto_submitted, questions: qs } });
+          const vlog = await env.DB.prepare("SELECT violations, violation_log FROM section_attempts WHERE id = ?").bind(row.id).first<{ violations: number; violation_log: string | null }>();
+          return json({ ...base, payload: null, review: { raw: row.raw, total: row.total, band: row.band, autoSubmitted: !!row.auto_submitted, violations: vlog?.violation_log ? JSON.parse(vlog.violation_log) : [], questions: qs } });
         }
 
         const payload =
@@ -352,7 +366,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       }
 
       if (method === "POST" && path[4] === "submit") {
-        const body = await readJson<{ responses?: Record<string, string | string[]>; autoSubmitted?: boolean }>(req);
+        const body = await readJson<{ responses?: Record<string, string | string[]>; autoSubmitted?: boolean; violations?: { type: string; at: string }[] }>(req);
         const row = await env.DB.prepare("SELECT * FROM section_attempts WHERE attempt_id = ? AND skill = ?")
           .bind(attemptId, skill).first<{ id: string; submitted_at: string | null; deadline_at: string }>();
         if (!row) return json({ error: "Start the section before submitting." }, 400);
@@ -360,28 +374,30 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
 
         const responses = body.responses ?? {};
         const qs = questionsOf(ex, skill);
+        const totalMarks = totalPoints(qs);
         let raw = 0;
         const stmts = qs.map((q) => {
           const response = responses[q.id] ?? null;
           const correct = isCorrect(q, response);
-          if (correct) raw++;
+          if (correct) raw += pts(q);
           return env.DB.prepare("INSERT INTO answers (id, section_attempt_id, question_id, response, correct) VALUES (?, ?, ?, ?, ?)")
             .bind(uid("ans"), row.id, q.id, JSON.stringify(response), correct ? 1 : 0);
         });
         for (let i = 0; i < stmts.length; i += 40) await env.DB.batch(stmts.slice(i, i + 40));
 
-        const band = bandFor(skill, raw, qs.length);
+        const band = bandFor(skill, raw, totalMarks);
         const late = Date.now() > new Date(row.deadline_at).getTime() + 5000;
-        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = ?, total = ?, band = ?, auto_submitted = ? WHERE id = ?")
-          .bind(new Date().toISOString(), raw, qs.length, band, body.autoSubmitted || late ? 1 : 0, row.id).run();
+        const violations = Array.isArray(body.violations) ? body.violations.slice(0, 50) : [];
+        await env.DB.prepare("UPDATE section_attempts SET submitted_at = ?, raw = ?, total = ?, band = ?, auto_submitted = ?, violations = ?, violation_log = ? WHERE id = ?")
+          .bind(new Date().toISOString(), raw, totalMarks, band, body.autoSubmitted || late ? 1 : 0, violations.length, JSON.stringify(violations), row.id).run();
 
         const byId = await reviewOf(env, row.id);
         return json({
           review: {
-            raw, total: qs.length, band, autoSubmitted: !!body.autoSubmitted || late,
+            raw, total: totalMarks, band, autoSubmitted: !!body.autoSubmitted || late, violations,
             questions: qs.map((q) => {
               const a = byId.get(q.id);
-              return { id: q.id, number: q.number, prompt: q.prompt, response: a ? JSON.parse(a.response) : null, answer: q.answer, correct: !!a?.correct, explanation: q.explanation };
+              return { id: q.id, number: q.number, prompt: q.prompt, response: a ? JSON.parse(a.response) : null, points: pts(q), answer: q.answer, correct: !!a?.correct, explanation: q.explanation };
             }),
           },
         });

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { api } from "../api";
+import Proctor from "../components/Proctor";
 import { navigate } from "../App";
 
-type Q = { id: string; number: number; type: string; prompt: string; options?: string[]; wordLimit?: string; group?: string };
+type Q = { id: string; number: number; type: string; prompt: string; options?: string[]; wordLimit?: string; group?: string; points?: number };
 type Group = { id: string; instruction: string; from: number; to: number };
 type Part = { part: number; title: string; subtitle?: string; context?: string; audio?: string; body?: string[]; groups: Group[]; questions: Q[] };
 
@@ -18,7 +19,10 @@ function fmt(sec: number) {
 function QuestionBlock({ q, answers, setAnswer, showLimit = true }: { q: Q; answers: Record<string, string | string[]>; setAnswer: (id: string, v: string | string[]) => void; showLimit?: boolean }) {
   return (
     <div className="q" id={`q${q.number}`}>
-      <div className="qnum">{q.number}</div>
+      <div className="qnum">
+        {q.number}
+        {(q.points ?? 1) > 1 && <span className="pts">{q.points} pts</span>}
+      </div>
       <div className="qbody">
         {q.type === "gap" && (q.prompt.includes("______") ? (
           <div className="gapprompt">
@@ -93,6 +97,8 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const partIndex = useRef(0);
   const submittedRef = useRef(false);
+  const [violations, setViolations] = useState<{ type: string; at: string }[]>([]);
+  const [showLeaveWarning, setShowLeaveWarning] = useState(false);
 
   const isListening = skill === "listening";
   const units: Part[] = isListening ? data?.payload?.parts ?? [] : data?.payload?.passages ?? [];
@@ -117,6 +123,43 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   }, [data, review]);
 
   const setAnswer = (id: string, value: string | string[]) => setAnswers((a) => ({ ...a, [id]: value }));
+
+  const logViolation = (type: string) =>
+    setViolations((v) => (v.length > 49 ? v : [...v, { type, at: new Date().toISOString() }]));
+
+  useEffect(() => {
+    if (review) return;
+    const onVisibility = () => {
+      if (document.hidden) {
+        logViolation("left the paper");
+        setShowLeaveWarning(true);
+      }
+    };
+    const onBlur = () => {
+      logViolation("window lost focus");
+      setShowLeaveWarning(true);
+    };
+    const block = (e: Event) => {
+      e.preventDefault();
+      logViolation(`${e.type} blocked`);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && ["c", "x", "v", "u", "p"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        logViolation(`keyboard ${e.key.toLowerCase()} blocked`);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", onBlur);
+    for (const ev of ["copy", "cut", "paste", "contextmenu"]) document.addEventListener(ev, block);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
+      for (const ev of ["copy", "cut", "paste", "contextmenu"]) document.removeEventListener(ev, block);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [review]);
 
   async function play() {
     if (playing || playedAll || !units.length) return;
@@ -145,7 +188,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
     if (submittedRef.current) return;
     submittedRef.current = true;
     try {
-      const r = await api.submit(attemptId, skill, answers, auto);
+      const r = await api.submit(attemptId, skill, answers, auto, violations);
       setReview(r.review);
       if (audioRef.current) audioRef.current.pause();
       setPlaying(false);
@@ -164,6 +207,12 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
     const v = answers[q.id];
     return Array.isArray(v) ? v.length > 0 : (v ?? "").trim() !== "";
   }).length;
+  const totalPoints = questions.reduce((n, q) => n + (q.points ?? 1), 0);
+  const earnedSoFar = questions.reduce((n, q) => {
+    const v = answers[q.id];
+    const answered = Array.isArray(v) ? v.length > 0 : (v ?? "").trim() !== "";
+    return answered ? n + (q.points ?? 1) : n;
+  }, 0);
   const danger = left <= 300;
 
   return (
@@ -172,7 +221,8 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
       <header className="exambar">
         <div className="examtitle">
           <span className="tag">{skill}</span>
-          <span className="sub">{questions.length} questions</span>
+          <span className="sub">{questions.length} questions · {totalPoints} points</span>
+          {violations.length > 0 && <span className="integrity" title={violations.map((v) => v.type).join(", ")}>{violations.length} integrity event{violations.length === 1 ? "" : "s"}</span>}
         </div>
         {isListening && (
           <div className="audiozone">
@@ -187,6 +237,15 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
           <span className="clockvalue">{fmt(left)}</span>
         </div>
       </header>
+
+      {showLeaveWarning && !review && (
+        <div className="leavewarn">
+          <b>You left the paper.</b> This is recorded and will appear in your result. There are {violations.length} integrity event{violations.length === 1 ? "" : "s"} so far.
+          <button onClick={() => setShowLeaveWarning(false)}>Back to the exam</button>
+        </div>
+      )}
+
+      <Proctor onViolation={(t) => logViolation(t)} />
 
       <div className="examgrid">
         <main className="paper">
@@ -227,7 +286,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
               );
             })}
           </div>
-          <p className="progressline">{answeredCount} of {questions.length} answered</p>
+          <p className="progressline">{answeredCount} of {questions.length} answered · {earnedSoFar} of {totalPoints} points in play</p>
           <button className="primary wide" onClick={() => setConfirming(true)}>Submit {skill}</button>
           <p className="warnline">Once submitted you cannot change your answers.</p>
         </aside>
@@ -266,9 +325,15 @@ function Review({ review, attemptId, skill }: { review: any; attemptId: string; 
     <div className="exam-shell reviewpage">
       <motion.div className="scorecard" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <p className="eyebrow">{skill} · submitted{review.autoSubmitted ? " (time ran out)" : ""}</p>
-        <h1>{review.raw} <span>/ {review.total}</span></h1>
+        <h1>{review.raw} <span>/ {review.total} points</span></h1>
         <div className="bandbadge">Band {review.band.toFixed(1)}</div>
         <div className="bar"><span style={{ width: `${pct}%` }} /></div>
+        <div className={`integritypanel ${(review.violations?.length ?? 0) > 0 ? "bad" : "clean"}`}>
+          <b>Integrity</b>
+          {(review.violations?.length ?? 0) === 0
+            ? <span> No tab switches or blocked copy attempts were recorded.</span>
+            : <span> {review.violations.length} event{review.violations.length === 1 ? "" : "s"}: {Array.from(new Set(review.violations.map((v: any) => v.type))).join(", ")}.</span>}
+        </div>
         <div className="cta-row">
           <button className="primary" onClick={finish} disabled={finishing}>{finishing ? "Saving…" : "Save and see history"}</button>
           <button className="ghost" onClick={() => navigate("/")}>Back to the lab</button>
@@ -282,6 +347,7 @@ function Review({ review, attemptId, skill }: { review: any; attemptId: string; 
             <div className="qnum">{q.number}</div>
             <div>
               <p className="qprompt">{q.prompt}</p>
+              {q.points > 1 && <p className="qpoints">{q.points} points</p>}
               <p className="answers">
                 <span className="yours">You: {Array.isArray(q.response) ? q.response.join(", ") || "—" : (q.response || "—")}</span>
                 {!q.correct && <span className="right">Correct: {Array.isArray(q.answer) ? q.answer.join(", ") : q.answer}</span>}

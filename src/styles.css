@@ -254,3 +254,24 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
 .paper{min-width:0}
 .chartscroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
 body{overflow-x:hidden}
+.qnum{position:relative}
+.pts{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font-size:8.5px;letter-spacing:.02em;color:#8a93a6;white-space:nowrap}
+.integrity{font-size:11px;padding:4px 8px;border-radius:999px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.leavewarn{position:sticky;top:0;z-index:30;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#fef3c7;border-bottom:1px solid #fcd34d;color:#7c2d12;padding:10px 16px;font-size:13px}
+.leavewarn button{background:#7c2d12;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px}
+.integritypanel{margin:0 0 18px;font-size:13px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+.integritypanel.bad{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}
+.qpoints{font-size:11px;color:#8a93a6;margin:0 0 4px;text-transform:uppercase;letter-spacing:.08em}
+.exam .paper{user-select:none}
+.exam .paper input,.exam .paper textarea{user-select:text}
+.proctor{display:flex;align-items:center;gap:16px;margin:0 clamp(14px,3vw,32px);padding:12px 16px;border:1px solid #e2e5ea;border-radius:12px;background:#fff;font-size:12.5px;color:#4a5364;flex-wrap:wrap}
+.proctor.idle{justify-content:space-between;background:#f8fafc}
+.proctor b{display:block;color:#12161f;font-size:13px;margin-bottom:2px}
+.proctor span{display:block;max-width:640px;line-height:1.5}
+.proctor em{display:block;font-style:normal;color:#8a93a6;margin-top:2px}
+.proctor .primary{padding:9px 14px;font-size:12.5px}
+.proctor.live{margin-top:10px;background:#0b1120;border-color:#0b1120;color:#c7d2e4}
+.proctor.live b{color:#fff}
+.proctor.live em{color:#8a93a6}
+.procvideo{width:96px;height:72px;border-radius:8px;background:#000;object-fit:cover;transform:scaleX(-1)}
+.proctor.off .procvideo{opacity:.35}

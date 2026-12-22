@@ -19,6 +19,8 @@ export interface Question {
   /** additional accepted spellings/forms for gap fill */
   accept?: string[];
   explanation: string;
+  /** marks this question is worth; 1 when unstated */
+  points?: number;
   wordLimit?: string; // e.g. "ONE WORD AND/OR A NUMBER"
   group?: string;     // question-group id used for instructions
 }
