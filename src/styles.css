@@ -196,3 +196,8 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
 .bigtime{font-size:56px;font-variant-numeric:tabular-nums;font-weight:650}
 .timerbox .muted{color:#8a93a6;font-size:12.5px}
 .markopts.big .markbtn{width:52px;height:40px;font-size:14px}
+.trendcard{margin:8px 0 26px;padding:20px 22px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.trendhead{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.trendhead h3{font-size:15px;color:var(--text)}
+.trendcard svg{width:100%;height:auto}
+.trendcard text{font-family:var(--font)}

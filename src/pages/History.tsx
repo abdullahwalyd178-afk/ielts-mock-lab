@@ -2,6 +2,46 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
 
+function Trend({ points }: { points: { date: string; band: number }[] }) {
+  if (points.length === 0) return null;
+  const w = 640, h = 180, pad = 34;
+  const min = Math.min(4, ...points.map((p) => p.band)) - 0.5;
+  const max = Math.max(7, ...points.map((p) => p.band)) + 0.5;
+  const x = (i: number) => pad + (points.length === 1 ? (w - pad * 2) / 2 : (i * (w - pad * 2)) / (points.length - 1));
+  const y = (b: number) => pad + (h - pad * 2) * (1 - (b - min) / (max - min));
+  const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(p.band)}`).join(" ");
+  return (
+    <div className="trendcard">
+      <div className="trendhead">
+        <h3>Overall band over time</h3>
+        <span className="muted">mean of the sections you have sat</span>
+      </div>
+      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Overall band trend">
+        {[4, 5, 6, 7, 8].map((b) => (
+          <g key={b}>
+            <line x1={pad} x2={w - pad} y1={y(b)} y2={y(b)} stroke="#eef0f5" />
+            <text x={pad - 8} y={y(b) + 4} textAnchor="end" fontSize="11" fill="#8a93a6">{b.toFixed(1)}</text>
+          </g>
+        ))}
+        <path d={path} fill="none" stroke="url(#g)" strokeWidth="2.5" strokeLinejoin="round" />
+        <defs>
+          <linearGradient id="g" x1="0" x2="1">
+            <stop offset="0" stopColor="#f97316" />
+            <stop offset="1" stopColor="#22d3ee" />
+          </linearGradient>
+        </defs>
+        {points.map((p, i) => (
+          <g key={i}>
+            <circle cx={x(i)} cy={y(p.band)} r="4.5" fill="#12161f" />
+            <text x={x(i)} y={y(p.band) - 12} textAnchor="middle" fontSize="11" fill="#4a5364">{p.band.toFixed(1)}</text>
+            <text x={x(i)} y={h - 8} textAnchor="middle" fontSize="10" fill="#8a93a6">{p.date}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export default function History() {
   const [rows, setRows] = useState<any[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -9,6 +49,11 @@ export default function History() {
   useEffect(() => { api.history().then((r) => setRows(r.attempts)).catch((e) => setErr(e.message)); }, []);
 
   const bands = rows.map((r) => r.overall_band).filter((b) => typeof b === "number") as number[];
+  const points = rows
+    .filter((r) => typeof r.overall_band === "number")
+    .slice()
+    .reverse()
+    .map((r) => ({ band: r.overall_band as number, date: new Date(r.started_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }));
 
   return (
     <div className="landing history">
@@ -19,7 +64,7 @@ export default function History() {
       <main>
         <h1 className="pagetitle">Your attempts</h1>
         {err && <p className="error">{err}</p>}
-        {rows.length === 0 && !err && <p className="lede">Nothing yet. Sit the Listening section and it will appear here with its band.</p>}
+        {rows.length === 0 && !err && <p className="lede">Nothing yet. Sit a section and it will appear here with its band.</p>}
         {bands.length > 0 && (
           <div className="trend">
             <span>Best overall</span>
@@ -28,6 +73,7 @@ export default function History() {
             <b>{rows.length}</b>
           </div>
         )}
+        <Trend points={points} />
         <div className="attemptlist">
           {rows.map((r) => {
             const b = r.bands ? JSON.parse(r.bands) : {};
