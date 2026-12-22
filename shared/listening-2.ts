@@ -7,7 +7,7 @@ export const listeningParts2: ListeningPart[] = [
     part: 3,
     title: "Food waste project",
     context: "A discussion between two students, Priya and Tom, and their tutor.",
-    audio: "/audio/listening/part3.mp3?v=2",
+    audio: "/audio/listening/part3.mp3?v=3",
     groups: [
       { id: "p3a", instruction: "Choose the correct letter, A, B or C.", from: 21, to: 25 },
       { id: "p3b", instruction: "What opinion does each student express? Choose A for Priya, B for Tom.", from: 26, to: 30 },
@@ -51,7 +51,7 @@ export const listeningParts2: ListeningPart[] = [
     part: 4,
     title: "Urban heat islands",
     context: "A lecture on why cities are hotter than the countryside.",
-    audio: "/audio/listening/part4.mp3?v=2",
+    audio: "/audio/listening/part4.mp3?v=3",
     groups: [
       { id: "p4", instruction: "Complete the notes below. Write ONE WORD ONLY for each answer.", from: 31, to: 40 },
     ],

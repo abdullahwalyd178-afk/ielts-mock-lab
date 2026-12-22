@@ -1,0 +1,52 @@
+import type { ScriptLine } from "./types";
+
+/** Extra recording material for Mock 2, inserted before each part's closing line. */
+export const e2ListeningExtra: Record<number, ScriptLine[]> = {
+  1: [
+    { speaker: "CALLER", text: "One other thing. My brother-in-law is helping me, and he's only had his licence for a year. Is there an age limit on the insurance?" },
+    { speaker: "STAFF", text: "The named driver has to be twenty-five or over, and to have held a full licence for two years. If he's younger than that, he can help you load but he can't drive." },
+    { speaker: "CALLER", text: "He's twenty-eight, so that's fine. Do I need to add him now?" },
+    { speaker: "STAFF", text: "You do, and there's no charge if he's over twenty-five. I'll need his licence number and his date of birth, and it has to be done before you collect, not on the day." },
+    { speaker: "CALLER", text: "I'll get them from him tonight. What about the height? I've got a low bridge near my flat, about two and a half metres." },
+    { speaker: "STAFF", text: "The medium van is two point four metres, so you'd fit under, but only just. The large one is two point eight and you wouldn't. Take the medium and go round, not under." },
+    { speaker: "CALLER", text: "I'll go round. Right, and if the move takes longer than a day?" },
+    { speaker: "STAFF", text: "Ring us before six on the Saturday. If the van isn't booked out to somebody else you can keep it for another day at the same rate. If it is booked, we'll tell you and you bring it back." },
+    { speaker: "CALLER", text: "And if I bring it back late on the Saturday?" },
+    { speaker: "STAFF", text: "There's a charge of twenty-five pounds an hour after six, and the yard closes at eight, so after eight it's until Monday morning and that's the weekend rate again." },
+    { speaker: "CALLER", text: "Understood. I'll aim to be back by five." },
+    { speaker: "STAFF", text: "That's sensible. I'll email you the booking now, and the confirmation has the checklist on the second page." },
+  ],
+  2: [
+    { speaker: "MARCUS", text: "A few numbers, because people ask. Last year the scheme made just over four hundred thousand journeys. The average one was eleven minutes and one point six kilometres." },
+    { speaker: "MARCUS", text: "That is shorter than people expect, and it is deliberate. The scheme is not designed for a day out in the countryside; it is designed to replace a walk you would rather not make or a bus you would have to wait for." },
+    { speaker: "MARCUS", text: "Where it has worked best is the last mile: from the station to the hospital, from the market to the university. Where it has worked worst is the hills, and we have not solved that. An electric bike helps, and we now have sixty of them, but they cost four times as much to run." },
+    { speaker: "MARCUS", text: "Which brings me to the e-bikes, since several of you asked. They are in the same docks, they are marked in the app with a lightning symbol, and they cost three pounds an hour with no free thirty minutes. They must be docked, not left, because the batteries are charged in the dock." },
+    { speaker: "MARCUS", text: "If a battery is flat when you take it out, the app will tell you before you unlock, so look at the number on the pin. Anything below twenty per cent will not get you up the hill." },
+    { speaker: "MARCUS", text: "Two safety things, briefly. Lights are on the bike and they come on automatically; you do not need to do anything. Helmets are not compulsory here and we do not provide them, but the hospital reports that most of the cyclists it treats in the evening were not wearing one." },
+    { speaker: "MARCUS", text: "And the second: the tram lines in the market square. A wheel goes into the groove and the rider goes over the handlebars. It happens about twice a month, always at the same corner, and always to somebody who was turning." },
+    { speaker: "MARCUS", text: "Right. Questions at the end, but first, the map, which is on the screen behind me." },
+  ],
+  3: [
+    { speaker: "TUTOR", text: "Before we finish, the budget. Have you costed this?" },
+    { speaker: "MAYA", text: "The museum gives us two hundred pounds for materials, and we've spent about sixty on printing the prototype labels." },
+    { speaker: "DANIEL", text: "The website hosting is free for a year, but the QR codes need to be printed on something that survives a thousand hands, and that's not paper. It's a laminated card, and thirty of those is another forty pounds." },
+    { speaker: "TUTOR", text: "Then you have a hundred left. Keep twenty for the opening, because something always breaks on the opening." },
+    { speaker: "MAYA", text: "What about the audio? We wanted a recorded commentary, two minutes per room." },
+    { speaker: "TUTOR", text: "Do you have a recorder?" },
+    { speaker: "MAYA", text: "The university library lends them, and the media department will do the editing if we book a slot." },
+    { speaker: "TUTOR", text: "Then book it now, this week, because the slots go in the last month. And record in the room, not in a studio: the echo tells people where they are." },
+    { speaker: "DANIEL", text: "Do we need to write a script?" },
+    { speaker: "TUTOR", text: "Write it, then cut a third. Nobody listens to a two-minute commentary that takes two and a half." },
+    { speaker: "MAYA", text: "And the labels in the cases? The small ones, next to the objects." },
+    { speaker: "TUTOR", text: "Twelve words maximum, and the same twelve words on the website. Consistency is what makes a small exhibition feel finished." },
+  ],
+  4: [
+    { speaker: "LECTURER", text: "Before I go on, a word about how ash travels, because it is not like smoke." },
+    { speaker: "LECTURER", text: "Smoke rises and disperses. Ash is rock, and the fine fraction, the part that matters for aircraft, can stay in the atmosphere for days and travel thousands of kilometres. The cloud from Iceland in 2010 reached the Mediterranean." },
+    { speaker: "LECTURER", text: "It is also invisible from the flight deck in daylight. Crews describe a faint haze, or a smell like sulphur, or nothing at all. The first indication is often the smell in the cabin, and by then the engines have already been through it." },
+    { speaker: "LECTURER", text: "There is a device called a glass detector, which sounds like a joke and is not: it senses the static electricity that ash generates as it passes through the engine, and it was developed after 1982. Not every aircraft has one." },
+    { speaker: "LECTURER", text: "The other practical point is that an engine that has been glazed can often be restarted once it cools. That is what happened in 1982, and it is why the crew were able to land. It is also why the advice to crews is to descend, not to climb: cooler air, cooler engine." },
+    { speaker: "LECTURER", text: "I will finish with the economics, since we are out of time for the science. The 2010 closure cost the airlines roughly two billion dollars in lost revenue and the wider economy considerably more." },
+    { speaker: "LECTURER", text: "Whether that was the right trade is a question about risk, and risk is not the same as hazard. The hazard was real. The risk depended on where the aircraft flew and for how long, and the rules that came afterwards were an attempt to price it." },
+  ],
+};

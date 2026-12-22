@@ -7,7 +7,7 @@ export const listeningParts: ListeningPart[] = [
     part: 1,
     title: "Riverside Sports Centre",
     context: "A telephone conversation between a woman and a member of staff at a sports centre.",
-    audio: "/audio/listening/part1.mp3?v=2",
+    audio: "/audio/listening/part1.mp3?v=3",
     groups: [
       { id: "p1", instruction: "Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.", from: 1, to: 10 },
     ],
@@ -58,7 +58,7 @@ export const listeningParts: ListeningPart[] = [
     part: 2,
     title: "Bramble Hill City Farm",
     context: "A talk given to new volunteers at a city farm.",
-    audio: "/audio/listening/part2.mp3?v=2",
+    audio: "/audio/listening/part2.mp3?v=3",
     groups: [
       { id: "p2a", instruction: "Choose the correct letter, A, B or C.", from: 11, to: 14 },
       { id: "p2b", instruction: "Which area of the farm does each task take place in? Choose the correct letter, A–E, for each task.", from: 15, to: 20 },

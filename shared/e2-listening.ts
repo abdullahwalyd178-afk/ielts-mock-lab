@@ -7,7 +7,7 @@ export const e2Listening: ListeningPart[] = [
     part: 1,
     title: "Hiring a moving van",
     context: "A telephone conversation between a customer and a van hire company.",
-    audio: "/audio/listening/e2-part1.mp3",
+    audio: "/audio/listening/e2-part1.mp3?v=3",
     groups: [{ id: "q1", instruction: "Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.", from: 1, to: 10 }],
     script: [
       { speaker: N, text: "Part 1. You will hear a telephone conversation between a man and a woman at a van hire company. First you have some time to look at questions 1 to 10." },
@@ -57,7 +57,7 @@ export const e2Listening: ListeningPart[] = [
     part: 2,
     title: "The Harbourside bicycle scheme",
     context: "A talk by the coordinator of a city bicycle hire scheme.",
-    audio: "/audio/listening/e2-part2.mp3",
+    audio: "/audio/listening/e2-part2.mp3?v=3",
     groups: [
       { id: "q2a", instruction: "Choose the correct letter, A, B or C.", from: 11, to: 14 },
       { id: "q2b", instruction: "Where does each of the following happen? Choose the correct letter, A–E.", from: 15, to: 20 },
@@ -98,7 +98,7 @@ export const e2Listening2: ListeningPart[] = [
     part: 3,
     title: "The museum exhibition project",
     context: "A discussion between two students and their tutor about a museum project.",
-    audio: "/audio/listening/e2-part3.mp3",
+    audio: "/audio/listening/e2-part3.mp3?v=3",
     groups: [
       { id: "q3a", instruction: "Choose the correct letter, A, B or C.", from: 21, to: 25 },
       { id: "q3b", instruction: "What does each student say about the exhibition? Choose A for Maya, B for Daniel.", from: 26, to: 30 },
@@ -145,7 +145,7 @@ export const e2Listening2: ListeningPart[] = [
     part: 4,
     title: "Volcanic ash and aviation",
     context: "A lecture about what happens when an aircraft meets an ash cloud.",
-    audio: "/audio/listening/e2-part4.mp3",
+    audio: "/audio/listening/e2-part4.mp3?v=3",
     groups: [{ id: "q4", instruction: "Complete the notes below. Write ONE WORD ONLY for each answer.", from: 31, to: 40 }],
     script: [
       { speaker: N, text: "Part 4. You will hear part of a lecture about volcanic ash and aviation. First you have some time to look at questions 31 to 40." },
