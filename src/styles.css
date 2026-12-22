@@ -221,3 +221,8 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
 .calcvalue{font-size:52px;font-weight:700;letter-spacing:-.04em;background:linear-gradient(120deg,#f97316,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
 .calcdesc{font-size:11px;color:#9fb0d2}
 @media (max-width:900px){.calcwrap{grid-template-columns:1fr}.calc{grid-template-columns:1fr}.calcresult{flex-direction:row;gap:12px}.calcvalue{font-size:38px}}
+.gapprompt{font-size:14.5px;line-height:2.1;color:#20262f}
+.gapinline{border:0;border-bottom:1.5px solid #12161f;background:transparent;font-family:inherit;font-size:14.5px;padding:0 6px 1px;margin:0 4px;min-width:130px;width:170px;color:#12161f;border-radius:0}
+.gapinline:focus{outline:none;border-bottom-color:#f97316;background:#fff7ed}
+.limit{color:#8a93a6;font-size:12px;margin-left:8px}
+.limit{white-space:nowrap;display:inline-block}

@@ -15,12 +15,31 @@ function fmt(sec: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function QuestionBlock({ q, answers, setAnswer }: { q: Q; answers: Record<string, string | string[]>; setAnswer: (id: string, v: string | string[]) => void }) {
+function QuestionBlock({ q, answers, setAnswer, showLimit = true }: { q: Q; answers: Record<string, string | string[]>; setAnswer: (id: string, v: string | string[]) => void; showLimit?: boolean }) {
   return (
     <div className="q" id={`q${q.number}`}>
       <div className="qnum">{q.number}</div>
       <div className="qbody">
-        {q.type === "gap" && (
+        {q.type === "gap" && (q.prompt.includes("______") ? (
+          <div className="gapprompt">
+            {q.prompt.split("______").map((chunk: string, i: number, arr: string[]) => (
+              <span key={i}>
+                {chunk}
+                {i < arr.length - 1 && (
+                  <input
+                    className="gapinline"
+                    value={(answers[q.id] as string) ?? ""}
+                    onChange={(e) => setAnswer(q.id, e.target.value)}
+                    spellCheck={false}
+                    autoComplete="off"
+                    aria-label={q.prompt}
+                  />
+                )}
+              </span>
+            ))}
+            {q.wordLimit && showLimit && <span className="limit">({q.wordLimit.toLowerCase()})</span>}
+          </div>
+        ) : (
           <>
             <label className="qprompt">{q.prompt}</label>
             <input
@@ -32,7 +51,7 @@ function QuestionBlock({ q, answers, setAnswer }: { q: Q; answers: Record<string
               placeholder={q.wordLimit ? q.wordLimit.toLowerCase() : "your answer"}
             />
           </>
-        )}
+        ))}
         {(q.type === "mcq" || q.type === "tfng" || q.type === "ynng") && (
           <>
             <p className="qprompt">{q.prompt}</p>
@@ -187,7 +206,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
                 <div key={g.id} className="group">
                   <p className="instruction"><b>Questions {g.from}–{g.to}.</b> {g.instruction}</p>
                   {u.questions.filter((q) => q.group === g.id).map((q) => (
-                    <QuestionBlock key={q.id} q={q} answers={answers} setAnswer={setAnswer} />
+                    <QuestionBlock key={q.id} q={q} answers={answers} setAnswer={setAnswer} showLimit={q.number === g.from} />
                   ))}
                 </div>
               ))}
