@@ -322,3 +322,6 @@ body{overflow-x:hidden}
 .integritypanel .integritynote b{color:#111827}
 .takes .ghost{color:#12161f;border-color:rgba(18,22,31,.18);background:rgba(18,22,31,.05)}
 .takes .muted{color:#6b7488}
+.sectrow{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sectrow .ghost.small{text-transform:capitalize}
+.sectrow .ghost.small.done{border-color:rgba(34,211,238,.35);color:var(--cyan);background:rgba(34,211,238,.07)}
