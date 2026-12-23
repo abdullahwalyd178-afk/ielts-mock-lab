@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
 
@@ -11,6 +11,7 @@ export default function Practice() {
   const [result, setResult] = useState<any>(null);
   const [topic, setTopic] = useState<string>("all");
   const [shown, setShown] = useState(10);
+  const hydrated = useRef(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,6 +28,21 @@ export default function Practice() {
       .catch((e) => setErr(e.message));
   }, []);
 
+  // A reload must not cost the student their work. One key holds every item's
+  // answer, so switching topic keeps the other topics' answers too.
+  const DRAFT_KEY = "ielts_bank_draft_v1";
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) setAnswers((prev) => ({ ...JSON.parse(raw), ...prev }));
+    } catch { /* ignore a corrupt draft */ }
+    hydrated.current = true;
+  }, []);
+  useEffect(() => {
+    if (!hydrated.current) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(answers)); } catch { /* storage may be full */ }
+  }, [answers]);
+
   const visible = useMemo(() => (topic === "all" ? items : items.filter((i) => i.topic === topic)), [items, topic]);
   // Paginate the render only: the counters, the submit and the score card all
   // still work over the whole topic set.
@@ -37,6 +53,7 @@ export default function Practice() {
   async function check() {
     const r = await api.bankCheck(answers);
     setResult(r);
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clean */ }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -66,6 +83,7 @@ export default function Practice() {
             <h1>{result.earned} <span>/ {result.totalPoints} points</span></h1>
             <div className="cta-row">
               <button className="primary" onClick={() => { setResult(null); setAnswers({}); }}>Try again</button>
+              <span className="muted small">Saved answers were cleared when you checked.</span>
             </div>
           </div>
         )}
@@ -75,6 +93,10 @@ export default function Practice() {
             <button key={t} className={`pick ${topic === t ? "on" : ""}`} onClick={() => { setTopic(t); setShown(10); }}>{t}</button>
           ))}
         </div>
+
+        {!result && (
+          <p className="muted small draftnote">Answers are kept on this device, so a reload will not lose them.</p>
+        )}
 
         <div className="banklist">
           {rendered.map((item) => {
