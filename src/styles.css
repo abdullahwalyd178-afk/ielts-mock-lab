@@ -107,7 +107,7 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
 .qnum{flex:0 0 30px;height:30px;display:grid;place-items:center;border-radius:7px;background:#12161f;color:#fff;font-size:12.5px;font-weight:650}
 .qbody{flex:1;min-width:0}
 .qprompt{margin:0 0 8px;font-size:14.5px;line-height:1.5}
-.gapinput{width:100%;max-width:320px;padding:9px 12px;border:1px solid #c9ced8;border-radius:8px;font-size:14.5px;font-family:inherit}
+.gapinput{width:100%;max-width:320px;padding:9px 12px;border:1px solid #c9ced8;border-radius:8px;font-size:16px;font-family:inherit}
 .gapinput:focus{outline:2px solid #f97316;border-color:transparent}
 .options{display:flex;flex-direction:column;gap:7px}
 .options.row{flex-direction:row;flex-wrap:wrap}
@@ -338,7 +338,19 @@ body{overflow-x:hidden}
 /* type-in items in the practice bank must look answerable */
 .bankitem .gapwrap{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .bankitem .gaplabel{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--cyan)}
-.bankitem .gapinput{width:100%;max-width:340px;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:var(--text);font-size:15px}
+.bankitem .gapinput{width:100%;max-width:340px;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:var(--text);font-size:16px}
 .bankitem .gapinput::placeholder{color:rgba(233,238,252,.45)}
 .bankitem .gapinput:focus{outline:2px solid rgba(249,115,22,.6);outline-offset:1px;border-color:transparent}
 .bankitem .gapinput:disabled{opacity:.85}
+
+/* ---- phone: the nav must fit 390px, and every control must be tappable ---- */
+@media (max-width:700px){
+  .nav{flex-wrap:wrap;gap:10px;padding:16px 0}
+  .nav nav{flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-start}
+  .nav nav a{padding:8px 10px;font-size:13px}
+  .nav nav .ghost{padding:10px 12px;font-size:13px;min-height:40px}
+}
+.practice .pick{min-height:44px;justify-content:center}
+.practice .option.small{min-height:44px;padding:10px 12px;font-size:13.5px}
+.practice .primary{min-height:44px}
+.practice .submitbar .primary{min-height:46px}
