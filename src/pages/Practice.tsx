@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
-import { buildRetryState, classifyOutcome, scorePoints, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
+import { buildRetryState, classifyOutcome, progressLabel, scorePoints, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
 import { FIRST_PAGE, clearPracticeDraft, persistDraft, readPracticeDraft } from "../lib/draft";
 
 type Item = { id: string; topic: string; type: string; prompt: string; options?: string[]; points: number };
@@ -143,7 +143,7 @@ export default function Practice() {
             </p>
             <h1>{score.earned} <span>/ {score.total} points</span></h1>
             <p className="muted small">
-              Bank progress · {summary.right} correct · {summary.wrong} wrong · {summary.unanswered} unanswered of {summary.total}
+              {progressLabel(topic)} · {summary.right} correct · {summary.wrong} wrong · {summary.unanswered} unanswered of {summary.total}
             </p>
             {summary.wrong > 0 && (
               <div className="jump-chips" aria-label="Jump to a mistake">
