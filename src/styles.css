@@ -359,3 +359,13 @@ body{overflow-x:hidden}
 .morewrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 12px}
 .morewrap .ghost{min-height:44px}
 .draftnote{margin:6px 0 14px}
+
+/* ---- every control a thumb can hit, at phone widths ---- */
+.finebtn{min-height:44px;padding:12px 18px;margin-top:12px}
+@media (max-width:700px){
+  .nav nav a{padding:11px 12px;font-size:13.5px;min-height:44px;display:inline-flex;align-items:center}
+  .calcrow input[type=range]{height:44px}
+  .sectrow .ghost.small{min-height:44px;padding:11px 12px}
+  .authform input{min-height:48px}
+  .authform .primary,.authpage .ghost,.authpage .pick{min-height:44px}
+}

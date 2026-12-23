@@ -128,15 +128,13 @@ function Landing() {
           {error && <p className="error">{error}</p>}
           <p className="fineprint">
             Start straight away as a guest: your attempts are saved in this browser.{" "}
-            {user?.isGuest !== false ? (
-              <>
-                Add an account whenever you like and the attempts you already sat come with it, so they follow you to
-                another device. <button className="linkish" onClick={() => navigate("/auth")}>Add an account</button>
-              </>
-            ) : (
-              <>Signed in as {user?.name ?? "you"}, so your attempts follow you to another device.</>
-            )}
+            {user?.isGuest !== false
+              ? "Add an account whenever you like and the attempts you already sat come with it, so they follow you to another device."
+              : `Signed in as ${user?.name ?? "you"}, so your attempts follow you to another device.`}
           </p>
+          {user?.isGuest !== false && (
+            <button className="ghost finebtn" onClick={() => navigate("/auth")}>Add an account</button>
+          )}
         </section>
 
         <section className="cards" id="how">
