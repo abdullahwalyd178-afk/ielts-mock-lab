@@ -4,7 +4,7 @@ import { api } from "../api";
 import Proctor from "../components/Proctor";
 import { navigate } from "../App";
 import { sanitizeAnswers } from "../lib/draft";
-import { filterReviewItems, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
+import { classifyOutcome, filterReviewItems, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
 
 type Q = { id: string; number: number; type: string; prompt: string; options?: string[]; wordLimit?: string; group?: string; points?: number };
 type Group = { id: string; instruction: string; from: number; to: number };
@@ -470,7 +470,7 @@ function Review({ review, attemptId, skill }: { review: any; attemptId: string; 
       {summary.wrong === 0 && filter === "wrong" && <p className="muted small">No mistakes.</p>}
       <div className="reviewlist">
         {shownRows.map((q: any) => (
-          <div key={q.id} id={`q-${q.id}`} className={`reviewrow ${q.correct ? "right" : "wrong"}`}>
+          <div key={q.id} id={`q-${q.id}`} className={`reviewrow ${classifyOutcome(!!q.correct, q.response ?? null)}`}>
             <div className="qnum">{q.number}</div>
             <div>
               <p className="qprompt">{q.prompt}</p>

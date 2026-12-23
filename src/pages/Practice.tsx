@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
 import { buildRetryState, classifyOutcome, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
-import { FIRST_PAGE, clearPracticeDraft, readPracticeDraft, writePracticeDraft } from "../lib/draft";
+import { FIRST_PAGE, clearPracticeDraft, persistDraft, readPracticeDraft } from "../lib/draft";
 
 type Item = { id: string; topic: string; type: string; prompt: string; options?: string[]; points: number };
 const LETTERS = ["A", "B", "C", "D"];
@@ -17,7 +17,7 @@ export default function Practice() {
   const [result, setResult] = useState<any>(null);
   const [topic, setTopic] = useState<string>("all");
   const [shown, setShown] = useState(FIRST_PAGE);
-  const hydrated = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [filter, setFilter] = useState<ReviewFilter>("all");
   const [checking, setChecking] = useState(false);
@@ -45,27 +45,31 @@ export default function Practice() {
     setTopic(draft.topic);
     setShown(draft.shown);
     setResult(draft.result);
-    hydrated.current = true;
+    setHydrated(true);
   }, []);
   useEffect(() => {
-    if (!hydrated.current) return;
-    writePracticeDraft(localStorage, { answers, topic, shown, result });
-  }, [answers, topic, shown, result]);
+    persistDraft(localStorage, hydrated, { answers, topic, shown, result });
+  }, [hydrated, answers, topic, shown, result]);
 
   const visible = useMemo(() => (topic === "all" ? items : items.filter((i) => i.topic === topic)), [items, topic]);
   // Paginate the render only: the counters, the submit and the score card all
   // still work over the whole topic set.
   const byId = useMemo(() => new Map((result?.results ?? []).map((r: any) => [r.id, r])), [result]);
   const topicOf = useMemo(() => new Map(items.map((i) => [i.id, i.topic])), [items]);
+  // The counters, the tabs and the jump chips describe the set the student is
+  // looking at, so they are restricted to the chosen topic as well.
+  const visibleIds = useMemo(() => new Set(visible.map((i) => i.id)), [visible]);
   const reviewRows = useMemo(
     () =>
-      (result?.results ?? []).map((r: any) => ({
-        id: r.id,
-        correct: !!r.correct,
-        response: r.response ?? "",
-        topic: topicOf.get(r.id),
-      })),
-    [result, topicOf],
+      (result?.results ?? [])
+        .filter((r: any) => visibleIds.has(r.id))
+        .map((r: any) => ({
+          id: r.id,
+          correct: !!r.correct,
+          response: r.response ?? "",
+          topic: topicOf.get(r.id),
+        })),
+    [result, topicOf, visibleIds],
   );
   const summary = useMemo(() => summarizeReview(reviewRows), [reviewRows]);
   // Filtering happens before pagination, so a mistake on item 60 is one click away.
@@ -85,6 +89,13 @@ export default function Practice() {
   function jumpTo(id: string) {
     const position = visible.findIndex((i) => i.id === id);
     if (position >= 0) setShown((n) => Math.max(n, position + 1));
+    else {
+      // The item belongs to another topic: widen the view instead of doing nothing.
+      const anywhere = items.findIndex((i) => i.id === id);
+      if (anywhere < 0) return;
+      setTopic("all");
+      setShown((n) => Math.max(n, anywhere + 1));
+    }
     window.setTimeout(() => document.getElementById(`bank-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
   }
 
@@ -147,7 +158,10 @@ export default function Practice() {
                     setAnswers(stringAnswers(buildRetryState(answers, summary.wrongIds).nextAnswers));
                     setResult(null);
                     setFilter("all");
-                    setShown(FIRST_PAGE);
+                    // Keep the missed items on screen: collapsing to the first page
+                    // would hide every mistake that sits past it.
+                    const lastMissed = summary.wrongIds.reduce((max, id) => Math.max(max, visible.findIndex((i) => i.id === id)), -1);
+                    setShown(Math.max(FIRST_PAGE, lastMissed + 1));
                   }}
                 >
                   Retry missed only ({summary.wrong})

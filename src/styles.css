@@ -145,6 +145,7 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
 .reviewlist{display:flex;flex-direction:column;gap:10px}
 .reviewrow{display:flex;gap:14px;background:#fff;border:1px solid #e2e5ea;border-left:4px solid #16a34a;border-radius:10px;padding:14px}
 .reviewrow.wrong{border-left-color:#dc2626}
+.reviewrow.unanswered{border-left-color:#d97706}
 .answers{display:flex;gap:16px;font-size:13.5px;margin:4px 0}
 .yours{color:#4a5364}
 .answers .right{color:#15803d;font-weight:600}

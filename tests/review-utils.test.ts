@@ -7,7 +7,15 @@ import {
   summarizeReview,
   type ReviewItem,
 } from "../shared/review-utils";
-import { DRAFT_KEY, LEGACY_DRAFT_KEY, clearPracticeDraft, readPracticeDraft, writePracticeDraft } from "../src/lib/draft";
+import {
+  DRAFT_KEY,
+  LEGACY_DRAFT_KEY,
+  clearPracticeDraft,
+  persistDraft,
+  readPracticeDraft,
+  sanitizeResult,
+  writePracticeDraft,
+} from "../src/lib/draft";
 
 const item = (over: Partial<ReviewItem> & { id: string }): ReviewItem => ({
   correct: false,
@@ -132,12 +140,13 @@ class MemoryStorage {
 describe("the practice draft", () => {
   it("round-trips answers, topic, shown and result, and clears to zero keys", () => {
     const storage = new MemoryStorage();
-    writePracticeDraft(storage, { answers: { B1: "casts" }, topic: "grammar", shown: 20, result: { earned: 1 } });
+    const result = { earned: 1, totalPoints: 2, results: [{ id: "B1", correct: true, response: "casts" }] };
+    writePracticeDraft(storage, { answers: { B1: "casts" }, topic: "grammar", shown: 20, result });
     expect(readPracticeDraft(storage)).toEqual({
       answers: { B1: "casts" },
       topic: "grammar",
       shown: 20,
-      result: { earned: 1 },
+      result,
     });
     clearPracticeDraft(storage);
     expect(storage.size).toBe(0);
@@ -171,6 +180,46 @@ describe("the practice draft", () => {
       expect(() => readPracticeDraft(storage)).not.toThrow();
       expect(readPracticeDraft(storage).answers).toEqual({});
     }
+  });
+
+  it("drops a stored result that is not a score with a row list", () => {
+    for (const junk of [{}, true, "done", [], { earned: 1 }, { earned: 1, totalPoints: 2 }, { earned: 1, totalPoints: 2, results: "no" }]) {
+      const storage = new MemoryStorage();
+      storage.setItem(DRAFT_KEY, JSON.stringify({ v: 2, answers: { B1: "casts" }, topic: "all", shown: 10, result: junk }));
+      expect(readPracticeDraft(storage).result).toBeNull();
+    }
+  });
+
+  it("drops the whole result when one row in it is not a row", () => {
+    expect(sanitizeResult({ earned: 1, totalPoints: 2, results: [{ id: "B1" }, 7] })).toBeNull();
+    expect(sanitizeResult({ earned: 1, totalPoints: 2, results: [{ id: "B1" }] })).toEqual({
+      earned: 1,
+      totalPoints: 2,
+      results: [{ id: "B1" }],
+    });
+  });
+
+  it("does not write the draft before the page has hydrated", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(DRAFT_KEY, JSON.stringify({ v: 2, answers: { B1: "casts" }, topic: "all", shown: 10, result: null }));
+    const before = storage.getItem(DRAFT_KEY);
+    // First render: the state is still empty and hydrated is false.
+    expect(persistDraft(storage, false, { answers: {}, topic: "all", shown: 10, result: null })).toBe(false);
+    expect(storage.getItem(DRAFT_KEY)).toBe(before);
+    // After hydration the same call writes the real state.
+    expect(persistDraft(storage, true, { answers: { B1: "casts" }, topic: "all", shown: 10, result: null })).toBe(true);
+    expect(readPracticeDraft(storage).answers).toEqual({ B1: "casts" });
+  });
+
+  it("counts only the chosen topic when the rows are restricted to it", () => {
+    const rows = bank();
+    const vocabulary = rows.filter((row) => row.topic === "vocabulary");
+    const scoped = summarizeReview(vocabulary);
+    const whole = summarizeReview(rows);
+    expect(whole.total).toBe(100);
+    expect(scoped.total).toBe(vocabulary.length);
+    expect(scoped.total).toBe(40);
+    expect(scoped.wrong).toBe(1);
   });
 
   it("does not throw when storage is full", () => {

@@ -24,6 +24,12 @@ export interface PracticeDraft {
   result: unknown;
 }
 
+export interface PracticeResult {
+  earned: number;
+  totalPoints: number;
+  results: Array<{ id: string; correct?: boolean; response?: string | string[] | null }>;
+}
+
 export const DRAFT_KEY = "ielts_bank_draft_v2";
 export const LEGACY_DRAFT_KEY = "ielts_bank_draft_v1";
 export const FIRST_PAGE = 10;
@@ -37,6 +43,25 @@ export function sanitizeAnswers(raw: unknown): Answers {
     else if (Array.isArray(value) && value.every((part) => typeof part === "string")) clean[key] = value as string[];
   }
   return clean;
+}
+
+/**
+ * A stored result is only usable when it carries a score and a row list. A truthy
+ * but broken value would disable every input and render an empty score card, so
+ * anything that does not match is dropped instead of restored.
+ */
+export function sanitizeResult(raw: unknown): PracticeResult | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const draft = raw as Record<string, unknown>;
+  if (typeof draft.earned !== "number" || !Number.isFinite(draft.earned)) return null;
+  if (typeof draft.totalPoints !== "number" || !Number.isFinite(draft.totalPoints)) return null;
+  if (!Array.isArray(draft.results)) return null;
+  const rows = draft.results.filter(
+    (row): row is PracticeResult["results"][number] =>
+      !!row && typeof row === "object" && !Array.isArray(row) && typeof (row as Record<string, unknown>).id === "string",
+  );
+  if (rows.length !== draft.results.length) return null;
+  return { earned: draft.earned, totalPoints: draft.totalPoints, results: rows };
 }
 
 const parse = (text: string | null): unknown => {
@@ -57,7 +82,7 @@ export function readPracticeDraft(storage: StorageLike): PracticeDraft {
       answers: sanitizeAnswers(draft.answers),
       topic: typeof draft.topic === "string" ? draft.topic : "all",
       shown: typeof draft.shown === "number" && draft.shown >= FIRST_PAGE ? draft.shown : FIRST_PAGE,
-      result: draft.result ?? null,
+      result: sanitizeResult(draft.result),
     };
   }
   // A draft from the version that stored answers only: keep the work, start the rest fresh.
@@ -87,6 +112,16 @@ export function writePracticeDraft(storage: StorageLike, draft: PracticeDraft): 
       storage.setItem(DRAFT_KEY, JSON.stringify({ v: 2, answers, topic: draft.topic, shown: draft.shown, result: null }));
     } catch { /* nothing else to do */ }
   }
+}
+
+/**
+ * Writes only after the page has read what was stored. Before that, a write would
+ * run with the pre-hydration state and wipe the draft on the very first render.
+ */
+export function persistDraft(storage: StorageLike, hydrated: boolean, draft: PracticeDraft): boolean {
+  if (!hydrated) return false;
+  writePracticeDraft(storage, draft);
+  return true;
 }
 
 export function clearPracticeDraft(storage: StorageLike): void {
