@@ -145,6 +145,7 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em}
 .reviewlist{display:flex;flex-direction:column;gap:10px}
 .reviewrow{display:flex;gap:14px;background:#fff;border:1px solid #e2e5ea;border-left:4px solid #16a34a;border-radius:10px;padding:14px}
 .reviewrow.wrong{border-left-color:#dc2626}
+.reviewrow.unanswered{border-left-color:#d97706}
 .answers{display:flex;gap:16px;font-size:13.5px;margin:4px 0}
 .yours{color:#4a5364}
 .answers .right{color:#15803d;font-weight:600}
@@ -369,3 +370,13 @@ body{overflow-x:hidden}
   .authform input{min-height:48px}
   .authform .primary,.authpage .ghost,.authpage .pick{min-height:44px}
 }
+
+/* ---- review: filters, jump chips, unanswered rows ---- */
+.review-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
+.review-filters .pick{min-height:44px;padding:10px 14px}
+.jump-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.jump-chips .chip{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid rgba(233,238,252,.22);background:rgba(233,238,252,.06);color:inherit;font:inherit;cursor:pointer}
+.jump-chips .chip:hover{background:rgba(233,238,252,.12)}
+.type-breakdown{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.typechip{font-size:12.5px;padding:6px 10px;border-radius:999px;background:rgba(233,238,252,.07)}
+.bankitem.unanswered{opacity:.72;border-style:dashed}

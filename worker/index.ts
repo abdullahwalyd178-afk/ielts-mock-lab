@@ -324,7 +324,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
             return {
               id: q.id, number: q.number, prompt: q.prompt,
               response: a ? JSON.parse(a.response) : null, points: pts(q),
-              answer: q.answer, correct: !!a?.correct, explanation: q.explanation,
+              answer: q.answer, correct: !!a?.correct, explanation: q.explanation, type: q.type,
             };
           });
           const vlog = await env.DB.prepare("SELECT violations, violation_log FROM section_attempts WHERE id = ?").bind(row.id).first<{ violations: number; violation_log: string | null }>();
@@ -391,7 +391,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
               return {
                 id: key, number: task.task, prompt: `Task ${task.task} · ${words} words (minimum ${task.minWords})`,
                 response: String(words), answer: `${task.minWords}+`,
-                correct: words >= task.minWords, explanation: words >= task.minWords ? "Word count meets the requirement." : "Under the word count: IELTS applies a penalty for short answers.",
+                correct: words >= task.minWords, type: "writing", explanation: words >= task.minWords ? "Word count meets the requirement." : "Under the word count: IELTS applies a penalty for short answers.",
               };
             }),
           },
@@ -430,7 +430,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
             raw, total: totalMarks, band, autoSubmitted: !!body.autoSubmitted || late, violations,
             questions: qs.map((q) => {
               const a = byId.get(q.id);
-              return { id: q.id, number: q.number, prompt: q.prompt, response: a ? JSON.parse(a.response) : null, points: pts(q), answer: q.answer, correct: !!a?.correct, explanation: q.explanation };
+              return { id: q.id, number: q.number, prompt: q.prompt, response: a ? JSON.parse(a.response) : null, points: pts(q), answer: q.answer, correct: !!a?.correct, explanation: q.explanation, type: q.type };
             }),
           },
         });

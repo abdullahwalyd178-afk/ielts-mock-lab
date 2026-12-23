@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { api } from "../api";
 import Proctor from "../components/Proctor";
 import { navigate } from "../App";
+import { sanitizeAnswers } from "../lib/draft";
+import { classifyOutcome, filterReviewItems, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
 
 type Q = { id: string; number: number; type: string; prompt: string; options?: string[]; wordLimit?: string; group?: string; points?: number };
 type Group = { id: string; instruction: string; from: number; to: number };
@@ -132,7 +134,7 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftKey);
-      if (raw) setAnswers((prev) => ({ ...JSON.parse(raw), ...prev }));
+      if (raw) setAnswers((prev) => ({ ...sanitizeAnswers(JSON.parse(raw)), ...prev }));
     } catch { /* ignore a corrupt draft */ }
   }, [draftKey]);
   useEffect(() => {
@@ -387,6 +389,11 @@ export default function ExamRunner({ attemptId, skill = "listening" }: { attempt
 
 function Review({ review, attemptId, skill }: { review: any; attemptId: string; skill: string }) {
   const [finishing, setFinishing] = useState(false);
+  const [filter, setFilter] = useState<ReviewFilter>("all");
+  const rows = review.questions.map((q: any) => ({ id: q.id, correct: !!q.correct, response: q.response ?? null, type: q.type }));
+  const summary = summarizeReview(rows);
+  const shownRows = filterReviewItems(review.questions, filter);
+  const byType = Object.entries(summary.byGroup);
   async function finish() {
     setFinishing(true);
     await api.finish(attemptId, {}).catch(() => {});
@@ -418,9 +425,52 @@ function Review({ review, attemptId, skill }: { review: any; attemptId: string; 
       </motion.div>
 
       <h2 className="reviewhead">Every answer</h2>
+      <div className="review-filters" role="tablist" aria-label="Filter the review">
+        {([
+          ["all", `All (${summary.total})`],
+          ["wrong", `Wrong (${summary.wrong})`],
+          ["unanswered", `Unanswered (${summary.unanswered})`],
+        ] as [ReviewFilter, string][]).map(([mode, label]) => (
+          <button
+            key={mode}
+            role="tab"
+            aria-selected={filter === mode}
+            className={`pick ${filter === mode ? "on" : ""}`}
+            onClick={() => setFilter(mode)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {summary.wrong > 0 && (
+        <div className="jump-chips" aria-label="Jump to a mistake">
+          {summary.wrongIds.map((id: string) => (
+            <button
+              key={id}
+              className="chip"
+              onClick={() => {
+                setFilter("all");
+                window.setTimeout(() => document.getElementById(`q-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+              }}
+            >
+              {id}
+            </button>
+          ))}
+        </div>
+      )}
+      {byType.some(([, g]: any) => g && Object.keys(g).length) && (
+        <div className="type-breakdown">
+          {byType.map(([type, g]: any) => (
+            <span key={type} className="typechip">
+              {type}: {g.right}/{g.total}
+            </span>
+          ))}
+        </div>
+      )}
+      {summary.wrong === 0 && filter === "wrong" && <p className="muted small">No mistakes.</p>}
       <div className="reviewlist">
-        {review.questions.map((q: any) => (
-          <div key={q.id} className={`reviewrow ${q.correct ? "right" : "wrong"}`}>
+        {shownRows.map((q: any) => (
+          <div key={q.id} id={`q-${q.id}`} className={`reviewrow ${classifyOutcome(!!q.correct, q.response ?? null)}`}>
             <div className="qnum">{q.number}</div>
             <div>
               <p className="qprompt">{q.prompt}</p>
