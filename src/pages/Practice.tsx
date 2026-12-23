@@ -10,6 +10,7 @@ export default function Practice() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<any>(null);
   const [topic, setTopic] = useState<string>("all");
+  const [shown, setShown] = useState(10);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,6 +28,9 @@ export default function Practice() {
   }, []);
 
   const visible = useMemo(() => (topic === "all" ? items : items.filter((i) => i.topic === topic)), [items, topic]);
+  // Paginate the render only: the counters, the submit and the score card all
+  // still work over the whole topic set.
+  const rendered = useMemo(() => visible.slice(0, shown), [visible, shown]);
   const answered = visible.filter((i) => (answers[i.id] ?? "").trim() !== "").length;
   const points = visible.reduce((n, i) => n + i.points, 0);
 
@@ -68,12 +72,12 @@ export default function Practice() {
 
         <div className="topics">
           {["all", ...topics].map((t) => (
-            <button key={t} className={`pick ${topic === t ? "on" : ""}`} onClick={() => setTopic(t)}>{t}</button>
+            <button key={t} className={`pick ${topic === t ? "on" : ""}`} onClick={() => { setTopic(t); setShown(10); }}>{t}</button>
           ))}
         </div>
 
         <div className="banklist">
-          {visible.map((item) => {
+          {rendered.map((item) => {
             const res = byId.get(item.id) as any;
             return (
               <div key={item.id} className={`bankitem ${res ? (res.correct ? "right" : "wrong") : ""}`}>
@@ -109,6 +113,17 @@ export default function Practice() {
             );
           })}
         </div>
+
+        {!result && shown < visible.length && (
+          <div className="morewrap">
+            <button className="ghost" onClick={() => setShown((n) => n + 10)}>
+              Show 10 more · {visible.length - shown} left
+            </button>
+            <span className="muted small">
+              {shown} of {visible.length} shown
+            </span>
+          </div>
+        )}
 
         {!result && (
           <div className="submitbar">

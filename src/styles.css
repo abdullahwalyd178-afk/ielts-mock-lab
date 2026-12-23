@@ -354,3 +354,7 @@ body{overflow-x:hidden}
 .practice .option.small{min-height:44px;padding:10px 12px;font-size:13.5px}
 .practice .primary{min-height:44px}
 .practice .submitbar .primary{min-height:46px}
+
+/* ---- practice pagination ---- */
+.morewrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 12px}
+.morewrap .ghost{min-height:44px}
