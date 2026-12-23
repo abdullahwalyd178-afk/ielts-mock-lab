@@ -2,7 +2,7 @@ import { exams, getExam, questionCount } from "../shared/exams";
 import { bandFor, overallBand } from "../shared/bands";
 import { writingCriteria } from "../shared/writing";
 import { bankItems } from "../shared/bank";
-import { isCorrect, norm, pts, totalPoints } from "../shared/scoring";
+import { isCorrect, pts, totalPoints } from "../shared/scoring";
 import type { ListeningPart, Question, Skill } from "../shared/types";
 
 export interface Env {
@@ -216,8 +216,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       let earned = 0;
       const results = bankItems.map((item) => {
         const response = given[item.id] ?? "";
-        const ok =
-          norm(response) === norm(item.answer) || (item.accept ?? []).some((a) => norm(a) === norm(response));
+        // Same rule as the exam: one grading path, so the bank and a paper can never drift.
+        const ok = isCorrect(item, response);
         if (ok) earned += item.points;
         const answerText = item.type === "mcq" ? (item.options?.["ABCD".indexOf(item.answer)] ?? item.answer) : item.answer;
         return { id: item.id, correct: ok, response, answer: item.answer, answerText, explanation: item.explanation, points: item.points };
