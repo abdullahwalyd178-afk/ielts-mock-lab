@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { navigate } from "../App";
-import { buildRetryState, classifyOutcome, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
+import { buildRetryState, classifyOutcome, scorePoints, summarizeReview, type ReviewFilter } from "../../shared/review-utils";
 import { FIRST_PAGE, clearPracticeDraft, persistDraft, readPracticeDraft } from "../lib/draft";
 
 type Item = { id: string; topic: string; type: string; prompt: string; options?: string[]; points: number };
@@ -72,6 +72,8 @@ export default function Practice() {
     [result, topicOf, visibleIds],
   );
   const summary = useMemo(() => summarizeReview(reviewRows), [reviewRows]);
+  // The check grades the whole bank; show the points of what the student is looking at.
+  const score = useMemo(() => scorePoints(visible, result?.results ?? []), [visible, result]);
   // Filtering happens before pagination, so a mistake on item 60 is one click away.
   const filtered = useMemo(() => {
     if (!result || filter === "all") return visible;
@@ -139,7 +141,7 @@ export default function Practice() {
               Answered · {summary.right} of {summary.answered} correct
               {summary.answered > 0 ? ` (${Math.round((summary.right / summary.answered) * 100)}%)` : ""}
             </p>
-            <h1>{result.earned} <span>/ {result.totalPoints} points</span></h1>
+            <h1>{score.earned} <span>/ {score.total} points</span></h1>
             <p className="muted small">
               Bank progress · {summary.right} correct · {summary.wrong} wrong · {summary.unanswered} unanswered of {summary.total}
             </p>

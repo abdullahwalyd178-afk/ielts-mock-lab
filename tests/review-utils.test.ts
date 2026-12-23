@@ -4,6 +4,7 @@ import {
   classifyOutcome,
   filterReviewItems,
   hasAnswer,
+  scorePoints,
   summarizeReview,
   type ReviewItem,
 } from "../shared/review-utils";
@@ -230,5 +231,38 @@ describe("the practice draft", () => {
     expect(() =>
       writePracticeDraft(storage, { answers: { B1: "casts" }, topic: "all", shown: 10, result: { earned: 1 } }),
     ).not.toThrow();
+  });
+});
+
+describe("scorePoints", () => {
+  const bank = [
+    { id: "B1", topic: "vocabulary", points: 1 },
+    { id: "B2", topic: "vocabulary", points: 2 },
+    { id: "G1", topic: "grammar", points: 1 },
+  ];
+  const results = [
+    { id: "B1", correct: true, points: 1 },
+    { id: "B2", correct: false, points: 2 },
+    { id: "G1", correct: true, points: 1 },
+  ];
+
+  it("counts the whole bank when every item is in scope", () => {
+    expect(scorePoints(bank, results)).toEqual({ earned: 2, total: 4 });
+  });
+
+  it("scopes both earned and total to the items given", () => {
+    const vocabulary = bank.filter((item) => item.topic === "vocabulary");
+    expect(scorePoints(vocabulary, results)).toEqual({ earned: 1, total: 3 });
+  });
+
+  it("counts an unanswered item in the total but never in earned", () => {
+    expect(scorePoints([{ id: "G9", points: 2 }], results)).toEqual({ earned: 0, total: 2 });
+  });
+
+  it("uses the row's points when the graded row carries them", () => {
+    expect(scorePoints([{ id: "B2", points: 1 }], [{ id: "B2", correct: true, points: 2 }])).toEqual({
+      earned: 2,
+      total: 1,
+    });
   });
 });

@@ -87,3 +87,25 @@ export function buildRetryState(
   for (const id of retrySet) delete nextAnswers[id];
   return { nextAnswers, retrySet };
 }
+
+/**
+ * Points earned and available for a set of items, given the graded rows.
+ *
+ * The bank check returns every item in the bank; a student working one topic must
+ * see that topic's points, not the whole bank's, so the same scoping the counters
+ * use applies here too.
+ */
+export function scorePoints<T extends { id: string; points: number }>(
+  items: T[],
+  results: { id: string; correct: boolean; points?: number }[],
+): { earned: number; total: number } {
+  const byId = new Map(results.map((row) => [row.id, row]));
+  let earned = 0;
+  let total = 0;
+  for (const item of items) {
+    total += item.points;
+    const row = byId.get(item.id);
+    if (row?.correct) earned += typeof row.points === "number" ? row.points : item.points;
+  }
+  return { earned, total };
+}
