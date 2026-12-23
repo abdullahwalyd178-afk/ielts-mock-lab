@@ -369,3 +369,13 @@ body{overflow-x:hidden}
   .authform input{min-height:48px}
   .authform .primary,.authpage .ghost,.authpage .pick{min-height:44px}
 }
+
+/* ---- review: filters, jump chips, unanswered rows ---- */
+.review-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
+.review-filters .pick{min-height:44px;padding:10px 14px}
+.jump-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.jump-chips .chip{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid rgba(233,238,252,.22);background:rgba(233,238,252,.06);color:inherit;font:inherit;cursor:pointer}
+.jump-chips .chip:hover{background:rgba(233,238,252,.12)}
+.type-breakdown{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.typechip{font-size:12.5px;padding:6px 10px;border-radius:999px;background:rgba(233,238,252,.07)}
+.bankitem.unanswered{opacity:.72;border-style:dashed}
