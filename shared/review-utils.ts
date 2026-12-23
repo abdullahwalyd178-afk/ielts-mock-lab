@@ -109,3 +109,14 @@ export function scorePoints<T extends { id: string; points: number }>(
   }
   return { earned, total };
 }
+
+/**
+ * What to call the progress line. The bank's own label only fits the whole bank;
+ * once a topic is picked, the counters under it are that topic's, so the label
+ * has to say so.
+ */
+export function progressLabel(topic: string | null | undefined): string {
+  const name = (topic ?? "").trim();
+  if (!name || name.toLowerCase() === "all") return "Bank progress";
+  return `${name[0].toUpperCase()}${name.slice(1)} progress`;
+}

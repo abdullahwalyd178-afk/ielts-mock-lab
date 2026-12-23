@@ -4,6 +4,7 @@ import {
   classifyOutcome,
   filterReviewItems,
   hasAnswer,
+  progressLabel,
   scorePoints,
   summarizeReview,
   type ReviewItem,
@@ -264,5 +265,20 @@ describe("scorePoints", () => {
       earned: 2,
       total: 1,
     });
+  });
+});
+
+describe("progressLabel", () => {
+  it("keeps the bank's own label for the whole bank", () => {
+    expect(progressLabel("all")).toBe("Bank progress");
+    expect(progressLabel("")).toBe("Bank progress");
+    expect(progressLabel(null)).toBe("Bank progress");
+    expect(progressLabel("  ALL ")).toBe("Bank progress");
+  });
+
+  it("names the chosen topic", () => {
+    expect(progressLabel("vocabulary")).toBe("Vocabulary progress");
+    expect(progressLabel("word-form")).toBe("Word-form progress");
+    expect(progressLabel("  grammar  ")).toBe("Grammar progress");
   });
 });
