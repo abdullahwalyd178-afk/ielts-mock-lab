@@ -372,7 +372,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           const band = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 2) / 2 : null;
           if (band != null) taskBands.push(band);
           stmts.push(
-            env.DB.prepare("INSERT INTO answers (id, section_attempt_id, question_id, response, correct) VALUES (?, ?, ?, ?, ?)")
+            env.DB.prepare("INSERT INTO answers (id, section_attempt_id, question_id, response, correct) VALUES (?, ?, ?, ?, ?) ON CONFLICT (section_attempt_id, question_id) DO UPDATE SET response = excluded.response, correct = excluded.correct")
               .bind(uid("ans"), row.id, key, JSON.stringify({ text, words: count(text), marks, band }), band != null ? 1 : 0),
           );
         }
@@ -413,7 +413,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           const response = responses[q.id] ?? null;
           const correct = isCorrect(q, response);
           if (correct) raw += pts(q);
-          return env.DB.prepare("INSERT INTO answers (id, section_attempt_id, question_id, response, correct) VALUES (?, ?, ?, ?, ?)")
+          return env.DB.prepare("INSERT INTO answers (id, section_attempt_id, question_id, response, correct) VALUES (?, ?, ?, ?, ?) ON CONFLICT (section_attempt_id, question_id) DO UPDATE SET response = excluded.response, correct = excluded.correct")
             .bind(uid("ans"), row.id, q.id, JSON.stringify(response), correct ? 1 : 0);
         });
         for (let i = 0; i < stmts.length; i += 40) await env.DB.batch(stmts.slice(i, i + 40));
